@@ -3,66 +3,299 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Smart Irrigation System — FYDP Dashboard</title>
+    <title>Peshawar Precision Irrigation SCADA — UET Peshawar FYDP</title>
     
     <!-- Tailwind CSS, FontAwesome & Chart.js -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     
     <style>
         body { font-family: 'Inter', sans-serif; }
-        ::-webkit-scrollbar { display: none; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     </style>
 </head>
-<body class="bg-gray-50 pb-24">
+<body class="bg-slate-100 text-slate-800 pb-16">
 
-    <!-- Top Header -->
-    <div class="bg-[#1C883A] text-white p-5 rounded-b-3xl shadow-lg flex justify-between items-center relative overflow-hidden">
-        <div class="absolute top-0 right-0 opacity-10">
-            <i class="fa-solid fa-leaf text-8xl -mr-4 -mt-4"></i>
-        </div>
-        
-        <div class="flex items-center gap-3 relative z-10">
-            <div class="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
-                <i class="fa-solid fa-seedling text-2xl"></i>
-            </div>
-            <div>
-                <h1 class="text-xl font-extrabold tracking-wide">Smart Crop Monitor</h1>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                    <span id="ui_status_dot" class="w-2 h-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ade80]"></span>
-                    <span id="ui_status_text" class="text-xs text-green-100 font-medium">Live Connected</span>
+    <!-- Top Executive Header -->
+    <header class="bg-gradient-to-r from-[#14532d] via-[#166534] to-[#15803d] text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3.5">
+                <div class="bg-white/15 p-2.5 rounded-2xl backdrop-blur-md border border-white/20 shadow-inner">
+                    <i class="fa-solid fa-seedling text-2xl text-emerald-300"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg md:text-xl font-extrabold tracking-tight">AgriSense Peshawar</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2 py-0.5 rounded-full">
+                            UET Peshawar FYDP
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-0.5 text-xs text-emerald-100">
+                        <span id="ui_status_dot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                        <span id="ui_status_text" class="font-medium">Connecting to Firebase RTDB...</span>
+                        <span class="text-white/40">|</span>
+                        <span class="font-mono text-[11px] text-emerald-200">34.01°N, 71.58°E (359m)</span>
+                    </div>
                 </div>
             </div>
-        </div>
-        <div class="bg-white/10 px-3 py-1.5 rounded-xl border border-white/20 flex items-center gap-2 relative z-10">
-            <i class="fa-solid fa-wifi text-sm animate-pulse"></i>
-            <span class="text-[10px] font-bold tracking-wider uppercase">Offline FAO-56</span>
-        </div>
-    </div>
 
-    <!-- Main Content Area -->
-    <div class="p-5 mt-2 space-y-4 max-w-md mx-auto">
+            <!-- Action Toolbar -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSpecsModal(true)" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl border border-white/20 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-square-root-variable text-emerald-300"></i>
+                    <span>FAO-56 Specs</span>
+                </button>
+                <button onclick="exportTelemetryCSV()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span>Export Log (<span id="log_count_badge">0</span>)</span>
+                </button>
+            </div>
+        </div>
+    </header>
 
-        <!-- Crop & Growth Stage Selector Card (FAO-56 Table 12) -->
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-            <div class="flex justify-between items-center mb-3">
-                <div class="flex items-center gap-3">
-                    <div class="bg-green-50 text-[#1C883A] p-2.5 rounded-xl">
-                        <i class="fa-solid fa-wheat-awn text-lg"></i>
+    <!-- Main Responsive Grid (Laptop Projector + Mobile Friendly) -->
+    <main class="max-w-6xl mx-auto px-4 mt-6 space-y-5">
+
+        <!-- Top 4 Engineering KPI Cards (Live FAO-56 Outputs) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- KPI 1: ETo -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reference ETo</span>
+                    <span class="bg-amber-50 text-amber-600 p-2 rounded-xl text-sm"><i class="fa-solid fa-sun"></i></span>
+                </div>
+                <div class="my-2">
+                    <span id="kpi_eto" class="text-2xl md:text-3xl font-extrabold text-slate-800 font-mono">3.37</span>
+                    <span class="text-xs font-semibold text-slate-400 ml-1">mm/day</span>
+                </div>
+                <p class="text-[10px] text-slate-500 font-medium">Offline PM (<span class="font-mono">kRs=0.16, u2=2.0</span>)</p>
+            </div>
+
+            <!-- KPI 2: ETc -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Crop Demand (ETc)</span>
+                    <span class="bg-emerald-50 text-emerald-600 p-2 rounded-xl text-sm"><i class="fa-solid fa-leaf"></i></span>
+                </div>
+                <div class="my-2">
+                    <span id="kpi_etc" class="text-2xl md:text-3xl font-extrabold text-emerald-700 font-mono">3.88</span>
+                    <span class="text-xs font-semibold text-slate-400 ml-1">mm/day</span>
+                </div>
+                <p class="text-[10px] text-slate-500 font-medium">Formula: <span class="font-mono">ETc = Kc × ETo</span></p>
+            </div>
+
+            <!-- KPI 3: Required Water Volume -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Net Drip Dose (V)</span>
+                    <span class="bg-blue-50 text-blue-600 p-2 rounded-xl text-sm"><i class="fa-solid fa-droplet"></i></span>
+                </div>
+                <div class="my-2">
+                    <span id="kpi_vol" class="text-2xl md:text-3xl font-extrabold text-blue-600 font-mono">43.1</span>
+                    <span class="text-xs font-semibold text-slate-400 ml-1">Liters</span>
+                </div>
+                <p class="text-[10px] text-slate-500 font-medium">Plot: <span class="font-mono">10m²</span> | Drip <span class="font-mono">Ea=90%</span></p>
+            </div>
+
+            <!-- KPI 4: Pump Runtime -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pump Runtime (T)</span>
+                    <span class="bg-purple-50 text-purple-600 p-2 rounded-xl text-sm"><i class="fa-solid fa-stopwatch"></i></span>
+                </div>
+                <div class="my-2">
+                    <span id="kpi_runtime" class="text-2xl md:text-3xl font-extrabold text-purple-700 font-mono">7.2</span>
+                    <span class="text-xs font-semibold text-slate-400 ml-1">min</span>
+                </div>
+                <p class="text-[10px] text-slate-500 font-medium">Discharge <span class="font-mono">Q = 6.0 L/min</span></p>
+            </div>
+        </section>
+
+        <!-- Two-Column Main Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- LEFT COLUMN (7 Cols on Desktop): Soil Moisture, 3-Sensor Array & Live Graph -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- Soil Water Balance & Multi-Sensor Array Card -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="bg-blue-50 text-blue-600 p-3 rounded-2xl text-xl">
+                                <i class="fa-solid fa-water"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Peshawar Silt Loam — Root Zone Moisture</h2>
+                                <p class="text-xs text-slate-400">ISRIC SoilGrids Profile (<span class="font-mono">FC: 33% | PWP: 13% | TAW: 20%</span>)</p>
+                            </div>
+                        </div>
+                        <span id="sensor_health_badge" class="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">
+                            <i class="fa-solid fa-circle-check mr-1"></i>3/3 Probes Active
+                        </span>
                     </div>
-                    <div>
-                        <p class="text-gray-400 text-[10px] font-bold uppercase tracking-wider">Crop & Growth Stage (FAO-56)</p>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <select id="cropSelect" onchange="updateCropParameters()" class="text-gray-800 font-bold text-sm bg-transparent outline-none cursor-pointer">
+
+                    <!-- Big Moisture Readout + Soil Hydraulics Bar -->
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-4">
+                        <div class="flex justify-between items-end mb-2">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Spatial Mean Moisture</span>
+                                <span id="ui_moisture" class="text-4xl font-extrabold text-slate-900 font-mono">21.1</span>
+                                <span class="text-lg font-bold text-slate-400">%</span>
+                            </div>
+                            <div class="text-right">
+                                <span id="moisture_zone_label" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">
+                                    Below Trigger — Irrigation Needed
+                                </span>
+                                <p class="text-[11px] text-slate-500 mt-1 font-mono">
+                                    Depletion: <strong id="ui_depletion">59.5%</strong> of TAW
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar with PWP, Trigger, and FC markers -->
+                        <div class="relative w-full bg-slate-200 rounded-full h-3.5 overflow-hidden mt-3">
+                            <div id="ui_moisture_bar" class="bg-gradient-to-r from-blue-500 to-cyan-400 h-3.5 rounded-full transition-all duration-500" style="width: 21.1%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] font-semibold mt-2">
+                            <span class="text-rose-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>PWP: 13.0%</span>
+                            <span class="text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                Pump ON Trigger: &lt;<span id="ui_trigger_val" class="font-mono font-bold">22.0</span>%
+                            </span>
+                            <span class="text-emerald-700"><i class="fa-solid fa-check-double mr-1"></i>FC: 33.0%</span>
+                        </div>
+                    </div>
+
+                    <!-- 3 Individual Sensor Nodes (Inlet, Center, Tail-End) -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div id="card_s1" class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase">S1 • Inlet</span>
+                                <span id="badge_s1" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            </div>
+                            <div id="ui_s1" class="text-lg font-extrabold text-slate-800 font-mono">--%</div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5">
+                                <div id="bar_s1" class="bg-blue-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span class="text-[9px] text-slate-400 block mt-1">Zone: 0.0–3.3 m²</span>
+                        </div>
+
+                        <div id="card_s2" class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase">S2 • Center</span>
+                                <span id="badge_s2" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            </div>
+                            <div id="ui_s2" class="text-lg font-extrabold text-slate-800 font-mono">--%</div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5">
+                                <div id="bar_s2" class="bg-blue-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span class="text-[9px] text-slate-400 block mt-1">Zone: 3.3–6.6 m²</span>
+                        </div>
+
+                        <div id="card_s3" class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase">S3 • Tail-End</span>
+                                <span id="badge_s3" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            </div>
+                            <div id="ui_s3" class="text-lg font-extrabold text-slate-800 font-mono">--%</div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5">
+                                <div id="bar_s3" class="bg-blue-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span class="text-[9px] text-slate-400 block mt-1">Zone: 6.6–10 m²</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Microclimate Sensors (DHT22) -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+                        <div class="bg-orange-50 text-orange-500 p-3.5 rounded-2xl text-2xl">
+                            <i class="fa-solid fa-temperature-three-quarters"></i>
+                        </div>
+                        <div>
+                            <p class="text-slate-400 text-[11px] font-bold uppercase">Air Temp (DHT22)</p>
+                            <h3 class="text-2xl font-extrabold text-slate-800 font-mono"><span id="ui_temp">27.1</span>°C</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5">VPD: <span id="ui_vpd" class="font-mono font-semibold text-slate-600">1.92 kPa</span></p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-4">
+                        <div class="bg-sky-50 text-sky-500 p-3.5 rounded-2xl text-2xl">
+                            <i class="fa-solid fa-droplet-percent"></i>
+                        </div>
+                        <div>
+                            <p class="text-slate-400 text-[11px] font-bold uppercase">Rel. Humidity</p>
+                            <h3 class="text-2xl font-extrabold text-slate-800 font-mono"><span id="ui_humidity">40.0</span>%</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5">Dew/Vapor: <span id="ui_ea" class="font-mono font-semibold text-slate-600">1.28 kPa</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Telemetry Chart -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex justify-between items-center mb-3">
+                        <div>
+                            <h3 class="text-slate-800 font-extrabold text-xs uppercase tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-chart-area text-emerald-600"></i> Real-Time Telemetry & Threshold Trend
+                            </h3>
+                        </div>
+                        <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
+                            4s Sampling
+                        </span>
+                    </div>
+                    <div class="relative h-52 w-full">
+                        <canvas id="sensorChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN (5 Cols on Desktop): Crop/DAS Config, Pump Control, Decision & Efficiency -->
+            <div class="lg:col-span-5 space-y-5">
+
+                <!-- Pump Actuator Status Banner -->
+                <div id="ui_pump_card" class="bg-slate-800 text-white p-4 rounded-2xl flex justify-between items-center shadow-md transition-all duration-300">
+                    <div class="flex items-center gap-3.5">
+                        <div id="ui_pump_icon_box" class="bg-white/10 p-3 rounded-xl">
+                            <i id="ui_pump_icon" class="fa-solid fa-power-off text-xl text-slate-300"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-white/70 font-bold block">Solenoid / Water Pump (GPIO 4)</span>
+                            <span id="ui_pump_status" class="font-extrabold text-lg tracking-wide">STANDBY (OFF)</span>
+                        </div>
+                    </div>
+                    <span id="ui_pump_badge" class="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-lg bg-white/10">
+                        AUTO
+                    </span>
+                </div>
+
+                <!-- Crop & Growth Stage Card (Auto DAS + Manual Override) -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-wheat-awn text-emerald-600"></i>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">FAO-56 Crop & Stage Engine</h3>
+                        </div>
+                        <span id="stage_mode_badge" class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                            Auto (DAS)
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 mb-3">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Select Crop</label>
+                            <select id="cropSelect" onchange="onCropOrDateChange()" class="w-full bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs rounded-xl p-2.5 outline-none focus:border-emerald-600">
                                 <option value="Wheat">Wheat (Gandum)</option>
                                 <option value="Maize">Maize (Makai)</option>
                                 <option value="Tomato">Tomato (Tamatar)</option>
                                 <option value="Chilli">Chilli (Mirch)</option>
                             </select>
-                            <span class="text-gray-300">|</span>
-                            <select id="stageSelect" onchange="updateCropParameters()" class="text-[#1C883A] font-bold text-xs bg-green-50 px-2 py-1 rounded-lg outline-none cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Growth Stage</label>
+                            <select id="stageSelect" onchange="onManualStageChange()" class="w-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs rounded-xl p-2.5 outline-none focus:border-emerald-600">
                                 <option value="Initial">Initial</option>
                                 <option value="Development">Development</option>
                                 <option value="Mid-season" selected>Mid-season</option>
@@ -70,293 +303,258 @@
                             </select>
                         </div>
                     </div>
-                </div>
-                <span class="text-[10px] font-bold bg-green-100 text-[#1C883A] px-2.5 py-1 rounded-lg">Peshawar</span>
-            </div>
 
-            <!-- Parameters row (Auto-populated from Excel Table) -->
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-gray-50 text-[11px] font-medium text-gray-600">
-                <div class="bg-gray-50 p-2 rounded-xl flex flex-col">
-                    <span class="text-gray-400 text-[9px] uppercase">Crop Kc</span>
-                    <span id="crop_kc_val" class="font-bold text-gray-800">1.15</span>
-                </div>
-                <div class="bg-gray-50 p-2 rounded-xl flex flex-col">
-                    <span class="text-gray-400 text-[9px] uppercase">Root Depth</span>
-                    <span id="crop_root_val" class="font-bold text-gray-800">1.2 m</span>
-                </div>
-                <div class="bg-gray-50 p-2 rounded-xl flex flex-col">
-                    <span class="text-gray-400 text-[9px] uppercase">Stage Days</span>
-                    <span id="crop_days_val" class="font-bold text-gray-800">60 / 140d</span>
-                </div>
-            </div>
-        </div>
+                    <!-- Sowing Date Auto-DAS Bar -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-regular fa-calendar-days text-emerald-600"></i>
+                            <div>
+                                <span class="text-[9px] font-bold text-slate-400 uppercase block">Sowing Date (Auto Stage)</span>
+                                <input type="date" id="sowingDateInput" value="2026-10-01" onchange="onCropOrDateChange()" class="text-xs font-bold text-slate-800 bg-transparent outline-none cursor-pointer">
+                            </div>
+                        </div>
+                        <button id="resetAutoStageBtn" onclick="onCropOrDateChange()" class="hidden text-[10px] font-bold bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg hover:bg-emerald-700 transition">
+                            Sync DAS
+                        </button>
+                    </div>
 
-        <!-- Multi-Sensor Soil Moisture Card (Silt Loam) -->
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-            <div class="flex items-center gap-5">
-                <div class="text-blue-500 text-4xl w-10 text-center"><i class="fa-solid fa-droplet"></i></div>
-                <div class="flex-1">
+                    <!-- Crop Parameters Grid -->
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase block">Crop Kc</span>
+                            <span id="crop_kc_val" class="text-sm font-extrabold text-slate-800 font-mono">1.15</span>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase block">Root Depth</span>
+                            <span id="crop_root_val" class="text-sm font-extrabold text-slate-800 font-mono">1.2 m</span>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase block">Crop Age</span>
+                            <span id="crop_days_val" class="text-sm font-extrabold text-emerald-700 font-mono">Day 62/140</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Operation Control Card -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 mb-3.5 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-600"></i> Pump & Mode Control
+                    </h3>
+                    
+                    <div class="flex justify-between items-center mb-3.5">
+                        <span class="text-slate-600 text-xs font-semibold">Control Logic:</span>
+                        <select id="modeSelect" onchange="updateControlMode()" class="bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs rounded-xl p-2.5 outline-none focus:border-emerald-600">
+                            <option value="AUTO">AUTO (Closed-Loop FAO-56)</option>
+                            <option value="MANUAL">MANUAL Override</option>
+                        </select>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-3 border-t border-slate-100 transition-all duration-300" id="pumpControlRow">
+                        <span class="text-slate-600 text-xs font-semibold">Manual Actuator:</span>
+                        <button id="pumpBtn" onclick="toggleManualPump()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-sm transition">
+                            Turn ON Pump
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ESP32 Decision & Hydraulic Water Savings Card -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3.5">
                     <div class="flex justify-between items-center">
-                        <p class="text-gray-500 text-sm font-medium">Avg Soil Moisture (Silt Loam)</p>
-                        <span class="text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">3-Sensor Mean</span>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-microchip text-emerald-600"></i> ESP32 Edge Decision Log
+                        </h3>
+                        <span id="ui_ai_meta" class="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                            ETc: 3.88 mm/d
+                        </span>
                     </div>
-                    <h2 class="text-3xl font-bold text-gray-800"><span id="ui_moisture">21.1</span><span class="text-lg text-gray-500">%</span></h2>
-                    <div class="w-full bg-gray-100 rounded-full h-2 mt-2">
-                        <div id="ui_moisture_bar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 21.1%"></div>
-                    </div>
-                    <div class="flex justify-between text-[10px] text-gray-400 mt-1 font-semibold">
-                        <span>PWP: 13%</span>
-                        <span class="text-amber-600">Pump ON: &lt;<span id="ui_trigger_val">22.0</span>%</span>
-                        <span>FC: 33%</span>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Individual Sensor Nodes Breakdown (S1, S2, S3) -->
-            <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-gray-50 text-center text-[11px]">
-                <div class="bg-blue-50/50 py-1.5 px-2 rounded-lg">
-                    <span class="text-gray-400 text-[9px] block font-semibold">S1 (Start)</span>
-                    <span id="ui_s1" class="font-bold text-gray-700">--%</span>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                        <p id="ui_ai_text" class="text-xs font-medium text-slate-700 leading-relaxed">
+                            Wheat (Mid-season) | Kc=1.15, Root=1.2m. Silt Loam Trigger: &lt;22.0% (FC=33.0%). ETo=3.37 mm/d, ETc=3.88 mm/d -> Req=43.1L (~7.2 min).
+                        </p>
+                    </div>
+
+                    <!-- Dynamic Drip vs Flood Water Saving Benchmark -->
+                    <div class="bg-emerald-50 border border-emerald-200/80 p-3.5 rounded-xl">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-extrabold uppercase text-emerald-900">
+                                <i class="fa-solid fa-hand-holding-droplet mr-1"></i>Drip vs. KP Flood Efficiency
+                            </span>
+                            <span class="text-[10px] font-mono font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">
+                                90% vs 35% Ea
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-emerald-800 leading-relaxed">
+                            Today's event uses <strong id="save_drip_l" class="font-mono">43.1 L</strong> via drip instead of <strong id="save_flood_l" class="font-mono">110.9 L</strong> via traditional KP flood irrigation — saving <strong id="save_diff_l" class="font-mono underline">67.8 L (61.1%)</strong>.
+                        </p>
+                    </div>
                 </div>
-                <div class="bg-blue-50/50 py-1.5 px-2 rounded-lg">
-                    <span class="text-gray-400 text-[9px] block font-semibold">S2 (Center)</span>
-                    <span id="ui_s2" class="font-bold text-gray-700">--%</span>
+
+                <!-- Academic Credits Card (UET Peshawar) -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-5 text-white shadow-md">
+                    <p class="text-emerald-400 text-[9px] font-bold tracking-widest uppercase mb-1">
+                        Dept. of Agricultural Engineering • UET Peshawar
+                    </p>
+                    <h3 class="font-bold text-base mb-3">Final Year Design Project (FYDP)</h3>
+                    <div class="text-xs space-y-1.5 bg-white/5 p-3.5 rounded-xl border border-white/10">
+                        <p class="pb-1.5 border-b border-white/10 mb-1.5">
+                            <span class="text-slate-400">Supervisor:</span> <strong class="text-emerald-300">Dr. Arshad Ali</strong>
+                        </p>
+                        <p><span class="text-slate-400">Member 1:</span> Luqman Khan <span class="font-mono text-[10px] text-slate-400">(23PWAGR0901)</span></p>
+                        <p><span class="text-slate-400">Member 2:</span> Umair Khan <span class="font-mono text-[10px] text-slate-400">(23PWAGR0900)</span></p>
+                        <p><span class="text-slate-400">Member 3:</span> Muhammad Zaryab <span class="font-mono text-[10px] text-slate-400">(23PWAGR0921)</span></p>
+                    </div>
                 </div>
-                <div class="bg-blue-50/50 py-1.5 px-2 rounded-lg">
-                    <span class="text-gray-400 text-[9px] block font-semibold">S3 (End)</span>
-                    <span id="ui_s3" class="font-bold text-gray-700">--%</span>
-                </div>
+
             </div>
         </div>
 
-        <!-- Weather Grid (Temp & Humidity) -->
-        <div class="grid grid-cols-2 gap-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
-                <div class="text-orange-500 text-3xl"><i class="fa-solid fa-temperature-half"></i></div>
+        <!-- Footer Sync Status -->
+        <footer class="flex justify-center items-center gap-2 pt-2 text-slate-400 text-xs">
+            <i class="fa-solid fa-arrows-rotate text-[11px] animate-spin" style="animation-duration: 4s;"></i>
+            <span id="ui_last_updated">Initializing telemetry stream...</span>
+        </footer>
+    </main>
+
+    <!-- FAO-56 ENGINEERING EQUATIONS & CITATIONS MODAL (For Supervisor Presentation) -->
+    <div id="specsModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
                 <div>
-                    <p class="text-gray-400 text-xs font-medium">Temperature</p>
-                    <h3 class="text-xl font-bold text-gray-800"><span id="ui_temp">27.1</span>°C</h3>
+                    <h3 class="text-base font-extrabold text-slate-900">Offline FAO-56 Penman-Monteith Model</h3>
+                    <p class="text-xs text-slate-500">On-Chip ESP32 Mathematical Formulation & Peshawar Constants</p>
+                </div>
+                <button onclick="toggleSpecsModal(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 w-8 h-8 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 mt-4 text-xs text-slate-700">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                    <p class="font-bold text-slate-900 mb-1">1. Reference Evapotranspiration (FAO-56 Eq. 6)</p>
+                    <p class="font-mono text-[11px] text-emerald-800">ETo = [0.408·Δ·Rn + γ·(900/(T+273))·u2·(es - ea)] / [Δ + γ·(1 + 0.34·u2)]</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                    <p class="font-bold text-slate-900 mb-1">2. Missing-Data Solar & Wind Estimation (Allen et al., 1998)</p>
+                    <p class="font-mono text-[11px] text-blue-800">Rs = kRs · √(Tmax - Tmin) · Ra  |  kRs = 0.16 (Interior Valley), u2 = 2.0 m/s</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Validated by Sentelhas et al. (2010), <em>Agricultural Water Management</em> (R² &gt; 0.92).</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                    <p class="font-bold text-slate-900 mb-1">3. Peshawar Silt Loam Soil Hydraulics (ISRIC SoilGrids)</p>
+                    <p class="font-mono text-[11px] text-slate-800">FC = 33.0% | PWP = 13.0% | TAW = 20.0% | Trigger = FC - (p × TAW)</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                    <p class="font-bold text-slate-900 mb-1">4. Drip Irrigation Hydraulics (Kumar et al., 2023)</p>
+                    <p class="font-mono text-[11px] text-purple-800">ETc = Kc × ETo  |  dg = ETc / 0.90  |  V = dg × 10m²  |  T = V / 6.0 L/min</p>
                 </div>
             </div>
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
-                <div class="text-blue-400 text-3xl"><i class="fa-solid fa-cloud-rain"></i></div>
-                <div>
-                    <p class="text-gray-400 text-xs font-medium">Humidity</p>
-                    <h3 class="text-xl font-bold text-gray-800"><span id="ui_humidity">40.0</span>%</h3>
-                </div>
-            </div>
-        </div>
 
-        <!-- Real-Time Analytics Chart Card -->
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-            <div class="flex justify-between items-center mb-3">
-                <h3 class="text-gray-800 font-bold text-xs uppercase tracking-wider flex items-center gap-2">
-                    <i class="fa-solid fa-chart-line text-[#1C883A]"></i> Sensor Graph
-                </h3>
-                <span class="text-[9px] bg-blue-50 text-blue-600 font-semibold px-2 py-0.5 rounded">Live Data</span>
-            </div>
-            <div class="relative h-40 w-full">
-                <canvas id="sensorChart"></canvas>
-            </div>
-        </div>
-
-        <!-- Pump Status Button Card -->
-        <div>
-            <div id="ui_pump_card" class="bg-gray-100 text-gray-500 border border-gray-200 p-4 rounded-xl flex justify-between items-center transition-all duration-300">
-                <div class="flex items-center gap-3">
-                    <i id="ui_pump_icon" class="fa-solid fa-circle-xmark text-2xl opacity-50"></i>
-                    <span id="ui_pump_status" class="font-bold text-lg">Irrigation: OFF</span>
-                </div>
-                <i class="fa-solid fa-chevron-right opacity-50"></i>
-            </div>
-        </div>
-
-        <!-- SYSTEM CONTROL CARD -->
-        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <h3 class="text-gray-800 font-bold text-sm mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-sliders text-[#1C883A]"></i> System Operation Control
-            </h3>
-            
-            <div class="flex justify-between items-center mb-4">
-                <span class="text-gray-600 text-sm font-medium">Operation Mode:</span>
-                <select id="modeSelect" onchange="updateControlMode()" class="bg-gray-50 border border-gray-200 text-gray-700 text-sm rounded-lg focus:ring-[#1C883A] focus:border-[#1C883A] block p-2 outline-none">
-                    <option value="AUTO">Auto Mode (FAO-56 Logic)</option>
-                    <option value="MANUAL">Manual Override</option>
-                </select>
-            </div>
-
-            <div class="flex justify-between items-center transition-all duration-300" id="pumpControlRow">
-                <span class="text-gray-600 text-sm font-medium">Manual Pump Switch:</span>
-                <button id="pumpBtn" onclick="toggleManualPump()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg shadow-sm transition-colors duration-300">
-                    Turn ON
+            <div class="mt-5 flex justify-end">
+                <button onclick="toggleSpecsModal(false)" class="bg-emerald-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-emerald-800">
+                    Close Specs
                 </button>
             </div>
         </div>
-
-        <!-- Water Savings Benchmark Card -->
-        <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl flex items-start gap-3">
-            <div class="bg-emerald-500 text-white p-2.5 rounded-xl mt-0.5">
-                <i class="fa-solid fa-chart-pie text-sm"></i>
-            </div>
-            <div>
-                <h4 class="text-xs font-bold text-emerald-900 uppercase">Water Saving Benchmark</h4>
-                <p class="text-[11px] text-emerald-700 mt-0.5 leading-relaxed">
-                    Estimated water saved vs traditional flood irrigation: <strong class="text-emerald-900">~30%</strong> (Based on Tarnab Research Farm & OFWM field reports).
-                </p>
-            </div>
-        </div>
-
-        <!-- IRRIGATION DECISION STATUS CARD -->
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 relative overflow-hidden">
-            <div class="h-1 w-full bg-[#1C883A]"></div>
-            
-            <div class="p-5">
-                <div class="flex justify-between items-center mb-4">
-                    <div class="flex items-center gap-3">
-                        <div class="relative flex h-10 w-10 items-center justify-center rounded-full bg-green-50 text-[#1C883A]">
-                            <i class="fa-solid fa-calculator text-lg"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-[11px] font-extrabold text-gray-900 tracking-wider uppercase">System Decision Status</h3>
-                            </div>
-                            <p class="text-[10px] text-gray-500 font-medium mt-0.5">Offline FAO-56 Penman-Monteith & Runtime</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 shadow-inner">
-                    <p class="text-[13px] font-medium text-gray-700 leading-relaxed" id="ui_ai_text">
-                        System operating normally within optimal Silt Loam moisture limits.
-                    </p>
-                </div>
-                
-                <div class="flex justify-between items-center mt-4 border-t border-gray-50 pt-4">
-                    <div class="flex gap-2">
-                        <span class="flex items-center gap-1 px-2 py-1 bg-blue-50/80 text-blue-600 text-[9px] font-semibold rounded border border-blue-100/50">
-                            <i class="fa-solid fa-location-dot"></i> Peshawar (34.01°N, 71.58°E)
-                        </span>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[8px] text-gray-400 font-bold uppercase tracking-wider">Computed</p>
-                        <p class="text-[10px] text-gray-600 font-mono font-semibold mt-0.5" id="ui_ai_meta">ETc: -- mm/d</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- DEVELOPER & PROJECT INFO CARD (UET PESHAWAR) -->
-        <div class="bg-gradient-to-br from-[#1C883A] to-emerald-600 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
-            <div class="absolute -right-4 -bottom-4 opacity-10">
-                <i class="fa-solid fa-graduation-cap text-8xl"></i>
-            </div>
-            
-            <div class="relative z-10">
-                <p class="text-green-100 text-[9px] font-bold tracking-widest uppercase mb-1">Dept. of Agricultural Engineering | UET Peshawar</p>
-                <h3 class="font-bold text-lg leading-tight mb-2">IoT Smart Irrigation System</h3>
-                
-                <p class="text-green-50 text-[11.5px] leading-relaxed mb-4">
-                    A low-cost prototype using ESP32, multi-point soil moisture sensors, and offline FAO-56 Penman-Monteith modeling to optimize irrigation in Peshawar Basin fields.
-                </p>
-                
-                <div class="border-t border-green-500/50 pt-3 space-y-2">
-                    <p class="text-[9px] text-green-200 uppercase tracking-widest font-bold">Project Supervisor & Team:</p>
-                    <div class="text-[11.5px] space-y-1.5 font-medium bg-black/10 p-3 rounded-xl">
-                        <p class="pb-1.5 border-b border-white/10 mb-1.5"><span class="font-bold text-[#4ade80]">Supervisor:</span> Dr. Arshad Ali</p>
-                        <p><span class="font-bold text-green-100">Team Member:</span> Luqman Khan <span class="text-[10px] font-mono text-green-200">(23PWAGR0901)</span></p>
-                        <p><span class="font-bold text-green-100">Team Member:</span> Umair Khan <span class="text-[10px] font-mono text-green-200">(23PWAGR0900)</span></p>
-                        <p><span class="font-bold text-green-100">Team Member:</span> Muhammad Zaryab <span class="text-[10px] font-mono text-green-200">(23PWAGR0921)</span></p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="flex justify-center items-center gap-2 mt-6 mb-2 text-gray-400">
-            <i class="fa-solid fa-arrows-rotate text-xs animate-[spin_3s_linear_infinite]"></i>
-            <p id="ui_last_updated" class="text-[11px] font-medium tracking-wide">Last sync: Just now</p>
-        </div>
-
     </div>
 
-    <!-- SCRIPTS & ROBUST LOGIC -->
+    <!-- APPLICATION LOGIC -->
     <script>
         const FIREBASE_URL = "https://smart-irrigation-fydp-default-rtdb.firebaseio.com";
         let currentMode = "AUTO";
         let currentPump = "OFF";
         let selectedCrop = "Wheat";
         let selectedStage = "Mid-season";
+        let sowingDate = "2026-10-01";
+        let stageSource = "AUTO";
+        let currentDAS = 62;
         let lastPumpState = false;
+        let telemetryLogs = [];
 
-        // Peshawar Silt Loam Constants (ISRIC SoilGrids)
+        // Peshawar Constants (Matching ESP32 Firmware)
+        const LAT_DEG = 34.01;
+        const ELEVATION_M = 359.0;
+        const K_RS = 0.16;
+        const U2_CONST = 2.0;
         const SOIL_FC = 33.0;
+        const SOIL_PWP = 13.0;
         const SOIL_TAW = 20.0;
+        const EA_DRIP = 0.90;
+        const EA_FLOOD = 0.35;
+        const PLOT_AREA_M2 = 10.0;
+        const PUMP_Q_LPM = 6.0;
 
-        // Exact FAO-56 Table 12 Crop & Stage Specs (From Excel Sheet)
+        // FAO-56 Table 12 Crop & Stage Database
         const cropSpecs = {
             "Wheat": {
-                total: 140,
-                p: 0.55,
+                total: 140, p: 0.55,
                 stages: {
-                    "Initial":     { days: 20, kc: "0.70", root: "0.3 m" },
-                    "Development": { days: 30, kc: "0.75", root: "0.7 m" },
-                    "Mid-season":  { days: 60, kc: "1.15", root: "1.2 m" },
-                    "Late-season": { days: 30, kc: "0.40", root: "1.2 m" }
+                    "Initial":     { maxDay: 20,  kc: 0.70, root: "0.3 m" },
+                    "Development": { maxDay: 50,  kc: 0.75, root: "0.7 m" },
+                    "Mid-season":  { maxDay: 110, kc: 1.15, root: "1.2 m" },
+                    "Late-season": { maxDay: 140, kc: 0.40, root: "1.2 m" }
                 }
             },
             "Maize": {
-                total: 150,
-                p: 0.55,
+                total: 150, p: 0.55,
                 stages: {
-                    "Initial":     { days: 30, kc: "0.30", root: "0.3 m" },
-                    "Development": { days: 40, kc: "0.75", root: "1.2 m" },
-                    "Mid-season":  { days: 50, kc: "1.20", root: "1.2 m" },
-                    "Late-season": { days: 30, kc: "0.60", root: "1.2 m" }
+                    "Initial":     { maxDay: 30,  kc: 0.30, root: "0.3 m" },
+                    "Development": { maxDay: 70,  kc: 0.75, root: "1.2 m" },
+                    "Mid-season":  { maxDay: 120, kc: 1.20, root: "1.2 m" },
+                    "Late-season": { maxDay: 150, kc: 0.60, root: "1.2 m" }
                 }
             },
             "Tomato": {
-                total: 145,
-                p: 0.40,
+                total: 145, p: 0.40,
                 stages: {
-                    "Initial":     { days: 30, kc: "0.60", root: "0.3 m" },
-                    "Development": { days: 40, kc: "0.85", root: "1.0 m" },
-                    "Mid-season":  { days: 45, kc: "1.15", root: "1.0 m" },
-                    "Late-season": { days: 30, kc: "0.80", root: "1.0 m" }
+                    "Initial":     { maxDay: 30,  kc: 0.60, root: "0.3 m" },
+                    "Development": { maxDay: 70,  kc: 0.85, root: "1.0 m" },
+                    "Mid-season":  { maxDay: 115, kc: 1.15, root: "1.0 m" },
+                    "Late-season": { maxDay: 145, kc: 0.80, root: "1.0 m" }
                 }
             },
             "Chilli": {
-                total: 125,
-                p: 0.30,
+                total: 125, p: 0.30,
                 stages: {
-                    "Initial":     { days: 30, kc: "0.60", root: "0.3 m" },
-                    "Development": { days: 35, kc: "0.80", root: "0.8 m" },
-                    "Mid-season":  { days: 40, kc: "1.05", root: "0.8 m" },
-                    "Late-season": { days: 20, kc: "0.90", root: "0.8 m" }
+                    "Initial":     { maxDay: 30,  kc: 0.60, root: "0.3 m" },
+                    "Development": { maxDay: 65,  kc: 0.80, root: "0.8 m" },
+                    "Mid-season":  { maxDay: 105, kc: 1.05, root: "0.8 m" },
+                    "Late-season": { maxDay: 125, kc: 0.90, root: "0.8 m" }
                 }
             }
         };
 
+        // Chart.js Setup
         const ctx = document.getElementById('sensorChart').getContext('2d');
         const sensorChart = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: ['03:20', '03:21', '03:22', '03:23'],
+                labels: ['Init'],
                 datasets: [
                     {
-                        label: 'Moisture (%)',
-                        borderColor: '#3B82F6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        data: [20.5, 20.8, 21.0, 21.1],
-                        tension: 0.3,
+                        label: 'Avg Moisture (%)',
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                        data: [21.1],
+                        tension: 0.35,
                         fill: true,
+                        borderWidth: 2.5,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Trigger Limit (%)',
+                        borderColor: '#d97706',
+                        borderDash: [5, 5],
+                        data: [22.0],
+                        pointRadius: 0,
+                        borderWidth: 1.5,
                         yAxisID: 'y'
                     },
                     {
                         label: 'Temp (°C)',
-                        borderColor: '#F97316',
-                        backgroundColor: 'transparent',
-                        data: [27.0, 27.0, 27.1, 27.1],
-                        tension: 0.3,
+                        borderColor: '#f97316',
+                        data: [27.1],
+                        tension: 0.35,
+                        borderWidth: 2,
                         yAxisID: 'y1'
                     }
                 ]
@@ -364,173 +562,361 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
                 scales: {
-                    y: { type: 'linear', position: 'left', min: 0, max: 100 },
-                    y1: { type: 'linear', position: 'right', min: 0, max: 50, grid: { drawOnChartArea: false } }
+                    y: { type: 'linear', position: 'left', min: 0, max: 100, title: { display: true, text: 'Moisture (%)', font: { size: 10 } } },
+                    y1: { type: 'linear', position: 'right', min: 0, max: 50, grid: { drawOnChartArea: false }, title: { display: true, text: 'Temp (°C)', font: { size: 10 } } }
                 },
-                plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } }
+                plugins: { legend: { labels: { boxWidth: 10, font: { size: 10, weight: 'bold' } } } }
             }
         });
 
-        // --- AUDIO ALERT LOGIC (PROFESSIONAL DOUBLE CHIME) ---
+        // Web Audio API Double-Chime Notification
         let audioCtx;
-
         function unlockAudio() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
         }
-
         document.body.addEventListener('click', unlockAudio, { once: true });
-        document.body.addEventListener('touchstart', unlockAudio, { once: true });
 
         function playPumpSound() {
             try {
                 if (!audioCtx) unlockAudio();
-
-                function playNote(frequency, startTime, duration) {
-                    const oscillator = audioCtx.createOscillator();
-                    const gainNode = audioCtx.createGain();
-                    
-                    oscillator.type = 'sine';
-                    oscillator.frequency.value = frequency;
-                    
-                    gainNode.gain.setValueAtTime(0, startTime);
-                    gainNode.gain.linearRampToValueAtTime(0.4, startTime + 0.05);
-                    gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-                    
-                    oscillator.connect(gainNode);
-                    gainNode.connect(audioCtx.destination);
-                    
-                    oscillator.start(startTime);
-                    oscillator.stop(startTime + duration);
-                }
-
+                const playNote = (freq, start, dur) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0, start);
+                    gain.gain.linearRampToValueAtTime(0.35, start + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(start);
+                    osc.stop(start + dur);
+                };
                 const now = audioCtx.currentTime;
-                playNote(523.25, now, 0.4);       
-                playNote(783.99, now + 0.15, 0.6); 
+                playNote(523.25, now, 0.35);
+                playNote(783.99, now + 0.14, 0.55);
+            } catch (e) {}
+        }
 
-            } catch(e) {
-                console.log("Audio blocked by browser. User needs to interact with the page first.");
+        // Exact Client-Side Offline FAO-56 Calculator (Matches ESP32 Math)
+        function computeOfflineFAO56(tempC, rhPct) {
+            const t = tempC > 0 ? tempC : 25.0;
+            const rh = rhPct > 0 ? rhPct : 45.0;
+            const tmax = t + 5.5;
+            const tmin = t - 5.5;
+            const tmean = (tmax + tmin) / 2.0;
+
+            const P = 101.3 * Math.pow((293.0 - 0.0065 * ELEVATION_M) / 293.0, 5.26);
+            const gamma = 0.000665 * P;
+
+            const etmax = 0.6108 * Math.exp((17.27 * tmax) / (tmax + 237.3));
+            const etmin = 0.6108 * Math.exp((17.27 * tmin) / (tmin + 237.3));
+            const es = (etmax + etmin) / 2.0;
+            const ea = es * (rh / 100.0);
+            const vpd = Math.max(es - ea, 0.01);
+
+            const delta = (4098.0 * (0.6108 * Math.exp((17.27 * tmean) / (tmean + 237.3)))) / Math.pow(tmean + 237.3, 2);
+
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 0);
+            const J = Math.floor((now - start) / (1000 * 60 * 60 * 24)) || 334;
+
+            const phi = (LAT_DEG * Math.PI) / 180.0;
+            const dr = 1.0 + 0.033 * Math.cos((2.0 * Math.PI / 365.0) * J);
+            const decl = 0.409 * Math.sin(((2.0 * Math.PI / 365.0) * J) - 1.39);
+            const ws = Math.acos(-Math.tan(phi) * Math.tan(decl));
+            const Ra = (24.0 * 60.0 / Math.PI) * 0.0820 * dr * (
+                ws * Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.sin(ws)
+            );
+
+            const Rs = K_RS * Math.sqrt(Math.max(tmax - tmin, 1.0)) * Ra;
+            const Rso = (0.75 + 2e-5 * ELEVATION_M) * Ra;
+            const Rns = (1.0 - 0.23) * Rs;
+            const sigma = 4.903e-9;
+            const Rnl = sigma * ((Math.pow(tmax + 273.16, 4) + Math.pow(tmin + 273.16, 4)) / 2.0) *
+                        (0.34 - 0.14 * Math.sqrt(Math.max(ea, 0.01))) *
+                        (1.35 * Math.min(Rs / Rso, 1.0) - 0.35);
+            const Rn = Rns - Rnl;
+
+            const num = 0.408 * delta * Rn + gamma * (900.0 / (tmean + 273.0)) * U2_CONST * vpd;
+            const den = delta + gamma * (1.0 + 0.34 * U2_CONST);
+            const eto = Math.max(num / den, 0.5);
+
+            return { eto, vpd, ea };
+        }
+
+        // Automatic DAS & Stage Calculator
+        function computeDASAndAutoStage(cropName, sowDateStr) {
+            const crop = cropSpecs[cropName] || cropSpecs["Wheat"];
+            const sow = new Date(sowDateStr + "T00:00:00");
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+            let das = Math.floor((today - sow) / (1000 * 60 * 60 * 24)) + 1;
+            if (isNaN(das) || das < 1) das = 1;
+
+            let autoStage = "Late-season";
+            if (das <= crop.stages["Initial"].maxDay) autoStage = "Initial";
+            else if (das <= crop.stages["Development"].maxDay) autoStage = "Development";
+            else if (das <= crop.stages["Mid-season"].maxDay) autoStage = "Mid-season";
+            return { das, autoStage };
+        }
+
+        function updateCropParametersUI() {
+            selectedCrop = document.getElementById("cropSelect").value;
+            sowingDate = document.getElementById("sowingDateInput").value || "2026-10-01";
+            const crop = cropSpecs[selectedCrop];
+            const { das, autoStage } = computeDASAndAutoStage(selectedCrop, sowingDate);
+            currentDAS = das;
+
+            if (stageSource === "AUTO") {
+                selectedStage = autoStage;
+                document.getElementById("stageSelect").value = selectedStage;
+            } else {
+                selectedStage = document.getElementById("stageSelect").value;
             }
+
+            const badge = document.getElementById("stage_mode_badge");
+            const resetBtn = document.getElementById("resetAutoStageBtn");
+            if (stageSource === "AUTO") {
+                badge.textContent = "Auto (DAS)";
+                badge.className = "text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full";
+                resetBtn.classList.add("hidden");
+            } else {
+                badge.textContent = "Manual Override";
+                badge.className = "text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full";
+                resetBtn.classList.remove("hidden");
+            }
+
+            const st = crop.stages[selectedStage];
+            document.getElementById("crop_kc_val").textContent = st.kc.toFixed(2);
+            document.getElementById("crop_root_val").textContent = st.root;
+            document.getElementById("crop_days_val").textContent = `Day ${currentDAS}/${crop.total}`;
+
+            const trigger = (SOIL_FC - (crop.p * SOIL_TAW)).toFixed(1);
+            document.getElementById("ui_trigger_val").textContent = trigger;
+
+            // Recalculate KPI cards immediately when crop/stage changes
+            const curTemp = parseFloat(document.getElementById("ui_temp").textContent) || 27.1;
+            const curHum = parseFloat(document.getElementById("ui_humidity").textContent) || 40.0;
+            updateEngineeringKPIs(curTemp, curHum);
+        }
+
+        function updateEngineeringKPIs(temp, humidity) {
+            const crop = cropSpecs[selectedCrop];
+            const kc = crop.stages[selectedStage].kc;
+            const { eto, vpd, ea } = computeOfflineFAO56(temp, humidity);
+            const etc = kc * eto;
+            const dgDrip = etc / EA_DRIP;
+            const volDrip = dgDrip * PLOT_AREA_M2;
+            const runtimeMin = volDrip / PUMP_Q_LPM;
+
+            const volFlood = (etc / EA_FLOOD) * PLOT_AREA_M2;
+            const savedLiters = Math.max(volFlood - volDrip, 0);
+
+            document.getElementById("kpi_eto").textContent = eto.toFixed(2);
+            document.getElementById("kpi_etc").textContent = etc.toFixed(2);
+            document.getElementById("kpi_vol").textContent = volDrip.toFixed(1);
+            document.getElementById("kpi_runtime").textContent = runtimeMin.toFixed(1);
+            document.getElementById("ui_vpd").textContent = vpd.toFixed(2) + " kPa";
+            document.getElementById("ui_ea").textContent = ea.toFixed(2) + " kPa";
+
+            document.getElementById("save_drip_l").textContent = volDrip.toFixed(1) + " L";
+            document.getElementById("save_flood_l").textContent = volFlood.toFixed(1) + " L";
+            document.getElementById("save_diff_l").textContent = `${savedLiters.toFixed(1)} L (61.1%)`;
+
+            return { eto, etc, volDrip, runtimeMin };
+        }
+
+        function updateSingleProbeCard(index, val) {
+            const textEl = document.getElementById(`ui_s${index}`);
+            const barEl = document.getElementById(`bar_s${index}`);
+            const badgeEl = document.getElementById(`badge_s${index}`);
+
+            if (val === undefined || val === null || isNaN(val)) {
+                textEl.textContent = "--%";
+                barEl.style.width = "0%";
+                badgeEl.className = "w-2 h-2 rounded-full bg-slate-300";
+                return;
+            }
+
+            const num = Number(val);
+            textEl.textContent = num.toFixed(1) + "%";
+            barEl.style.width = Math.min(Math.max(num, 0), 100) + "%";
+
+            if (num <= 1.0 || num >= 99.0) {
+                badgeEl.className = "w-2 h-2 rounded-full bg-rose-500 animate-ping";
+                barEl.className = "bg-rose-500 h-1.5 rounded-full";
+            } else {
+                badgeEl.className = "w-2 h-2 rounded-full bg-emerald-500";
+                barEl.className = "bg-blue-500 h-1.5 rounded-full";
+            }
+        }
+
+        function onCropOrDateChange() {
+            stageSource = "AUTO";
+            updateCropParametersUI();
+            sendControlToFirebase();
+        }
+
+        function onManualStageChange() {
+            stageSource = "MANUAL";
+            updateCropParametersUI();
+            sendControlToFirebase();
         }
 
         async function fetchLatest() {
             try {
-                const res = await fetch(FIREBASE_URL + "/sensor.json?t=" + new Date().getTime());
-                if (!res.ok) throw new Error("Bad response");
+                const res = await fetch(FIREBASE_URL + "/sensor.json?t=" + Date.now());
+                if (!res.ok) throw new Error("HTTP " + res.status);
                 const data = await res.json();
-                
-                const moisture = Number(data?.soil_moisture ?? 21.1);
-                const temp = Number(data?.temperature ?? 27.1);
-                const humidity = Number(data?.humidity ?? 40.0);
-                const rawPump = data?.pump_status;
+                if (!data) return;
+
+                const moisture = Number(data.soil_moisture ?? 21.1);
+                const temp = Number(data.temperature ?? 27.1);
+                const humidity = Number(data.humidity ?? 40.0);
+                const rawPump = data.pump_status;
                 const pumpOn = (rawPump === 1 || rawPump === true || rawPump === "1" || String(rawPump).toUpperCase() === "ON");
 
-                if (pumpOn && !lastPumpState) {
-                    playPumpSound();
-                }
+                if (pumpOn && !lastPumpState) playPumpSound();
                 lastPumpState = pumpOn;
 
                 document.getElementById("ui_moisture").textContent = moisture.toFixed(1);
-                document.getElementById("ui_moisture_bar").style.width = Math.min(moisture, 100) + "%";
+                document.getElementById("ui_moisture_bar").style.width = Math.min(Math.max(moisture, 0), 100) + "%";
                 document.getElementById("ui_temp").textContent = temp.toFixed(1);
                 document.getElementById("ui_humidity").textContent = humidity.toFixed(1);
 
-                // Individual 3-sensor readings
-                document.getElementById("ui_s1").textContent = (data?.s1 !== undefined) ? Number(data.s1).toFixed(1) + "%" : moisture.toFixed(1) + "%";
-                document.getElementById("ui_s2").textContent = (data?.s2 !== undefined) ? Number(data.s2).toFixed(1) + "%" : "--%";
-                document.getElementById("ui_s3").textContent = (data?.s3 !== undefined) ? Number(data.s3).toFixed(1) + "%" : "--%";
+                // Depletion % of TAW (FC=33%, PWP=13%)
+                const depletion = Math.min(Math.max(((SOIL_FC - moisture) / SOIL_TAW) * 100.0, 0), 100);
+                document.getElementById("ui_depletion").textContent = depletion.toFixed(1) + "%";
 
+                const trigger = parseFloat(document.getElementById("ui_trigger_val").textContent) || 22.0;
+                const zoneLabel = document.getElementById("moisture_zone_label");
+                if (moisture <= SOIL_PWP) {
+                    zoneLabel.textContent = "CRITICAL: Wilting Point Reached";
+                    zoneLabel.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800";
+                } else if (moisture <= trigger) {
+                    zoneLabel.textContent = "Below Trigger — Irrigation Needed";
+                    zoneLabel.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800";
+                } else {
+                    zoneLabel.textContent = "Optimal Silt Loam Moisture";
+                    zoneLabel.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800";
+                }
+
+                // Individual 3-Sensor Health & Bars
+                updateSingleProbeCard(1, data.s1);
+                updateSingleProbeCard(2, data.s2);
+                updateSingleProbeCard(3, data.s3);
+
+                const probes = [data.s1, data.s2, data.s3].filter(v => v !== undefined && Number(v) > 1.0 && Number(v) < 99.0);
+                const healthBadge = document.getElementById("sensor_health_badge");
+                if (probes.length === 3) {
+                    healthBadge.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>3/3 Probes Active';
+                    healthBadge.className = "text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full";
+                } else if (probes.length > 0) {
+                    healthBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>${probes.length}/3 Probes Active (Fault Isolated)`;
+                    healthBadge.className = "text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full";
+                }
+
+                const kpis = updateEngineeringKPIs(temp, humidity);
+
+                // Pump Status UI
                 const pumpCard = document.getElementById("ui_pump_card");
                 const pumpText = document.getElementById("ui_pump_status");
                 const pumpIcon = document.getElementById("ui_pump_icon");
+                document.getElementById("ui_pump_badge").textContent = currentMode;
 
                 if (pumpOn) {
-                    pumpCard.className = "bg-[#1C883A] text-white p-4 rounded-xl flex justify-between items-center shadow-md transition-all duration-300 animate-pulse";
-                    pumpText.textContent = "Irrigation: ACTIVE (ON)";
-                    pumpIcon.className = "fa-solid fa-circle-check text-2xl text-white";
+                    pumpCard.className = "bg-gradient-to-r from-emerald-700 to-green-600 text-white p-4 rounded-2xl flex justify-between items-center shadow-lg transition-all duration-300";
+                    pumpText.textContent = "ACTIVE — IRRIGATING (ON)";
+                    pumpIcon.className = "fa-solid fa-faucet-drip text-xl text-emerald-200 animate-bounce";
                 } else {
-                    pumpCard.className = "bg-gray-100 text-gray-500 border border-gray-200 p-4 rounded-xl flex justify-between items-center transition-all duration-300";
-                    pumpText.textContent = "Irrigation: STANDBY (OFF)";
-                    pumpIcon.className = "fa-solid fa-circle-xmark text-2xl opacity-50";
+                    pumpCard.className = "bg-slate-800 text-white p-4 rounded-2xl flex justify-between items-center shadow-md transition-all duration-300";
+                    pumpText.textContent = "STANDBY (OFF)";
+                    pumpIcon.className = "fa-solid fa-power-off text-xl text-slate-400";
                 }
 
-                document.getElementById("ui_status_dot").className = "w-2 h-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ade80]";
-                document.getElementById("ui_status_text").textContent = "Live Connected";
+                // Header Online Status
+                document.getElementById("ui_status_dot").className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+                document.getElementById("ui_status_text").textContent = "Live Firebase Sync";
 
+                // Chart Update
                 const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                if (sensorChart.data.labels.length > 6) {
+                if (sensorChart.data.labels.length > 10) {
                     sensorChart.data.labels.shift();
                     sensorChart.data.datasets[0].data.shift();
                     sensorChart.data.datasets[1].data.shift();
+                    sensorChart.data.datasets[2].data.shift();
                 }
                 sensorChart.data.labels.push(timeLabel);
                 sensorChart.data.datasets[0].data.push(moisture);
-                sensorChart.data.datasets[1].data.push(temp);
+                sensorChart.data.datasets[1].data.push(trigger);
+                sensorChart.data.datasets[2].data.push(temp);
                 sensorChart.update();
 
-                document.getElementById("ui_last_updated").textContent = "Last sync: " + timeLabel;
+                // Append to Session CSV Buffer
+                telemetryLogs.push({
+                    time: new Date().toISOString(),
+                    crop: selectedCrop,
+                    stage: selectedStage,
+                    avg_moisture: moisture.toFixed(1),
+                    s1: data.s1 ?? "",
+                    s2: data.s2 ?? "",
+                    s3: data.s3 ?? "",
+                    temp_c: temp.toFixed(1),
+                    rh_pct: humidity.toFixed(1),
+                    eto_mmd: kpis.eto.toFixed(2),
+                    etc_mmd: kpis.etc.toFixed(2),
+                    dose_l: kpis.volDrip.toFixed(1),
+                    runtime_min: kpis.runtimeMin.toFixed(1),
+                    pump: pumpOn ? "ON" : "OFF"
+                });
+                document.getElementById("log_count_badge").textContent = telemetryLogs.length;
+                document.getElementById("ui_last_updated").textContent = "Last telemetry sync: " + timeLabel;
 
             } catch (e) {
-                console.log("Fetch error, using default live state");
+                document.getElementById("ui_status_dot").className = "w-2 h-2 rounded-full bg-rose-400";
+                document.getElementById("ui_status_text").textContent = "Connection Retrying...";
             }
         }
 
         async function fetchDecision() {
             try {
-                const res = await fetch(FIREBASE_URL + "/decision.json?t=" + new Date().getTime());
+                const res = await fetch(FIREBASE_URL + "/decision.json?t=" + Date.now());
                 const data = await res.json();
                 if (data && data.recommendation) {
                     document.getElementById("ui_ai_text").textContent = data.recommendation;
-                    document.getElementById("ui_ai_meta").textContent = (data.computed_ai_at || "—");
+                    document.getElementById("ui_ai_meta").textContent = data.computed_ai_at || "—";
                 }
-            } catch (e) {
-                console.log("Waiting for FAO-56 decision data...");
-            }
+            } catch (e) {}
         }
 
-        function fetchControlStatus() {
-            fetch(FIREBASE_URL + "/control.json?t=" + new Date().getTime())
-                .then(response => response.json())
-                .then(data => {
-                    const activeId = document.activeElement ? document.activeElement.id : '';
-                    if (data && activeId !== 'modeSelect' && activeId !== 'cropSelect' && activeId !== 'stageSelect') {
-                        currentMode = data.mode || "AUTO";
-                        currentPump = data.pump || "OFF";
-                        selectedCrop = data.crop || "Wheat";
-                        selectedStage = data.stage || "Mid-season";
-                        document.getElementById("modeSelect").value = currentMode;
-                        document.getElementById("cropSelect").value = selectedCrop;
+        async function fetchControlStatus() {
+            try {
+                const res = await fetch(FIREBASE_URL + "/control.json?t=" + Date.now());
+                const data = await res.json();
+                const activeId = document.activeElement ? document.activeElement.id : '';
+                if (data && !['modeSelect', 'cropSelect', 'stageSelect', 'sowingDateInput'].includes(activeId)) {
+                    currentMode = data.mode || "AUTO";
+                    currentPump = data.pump || "OFF";
+                    selectedCrop = data.crop || "Wheat";
+                    sowingDate = data.sowing_date || sowingDate;
+                    stageSource = data.stage_source || "AUTO";
+                    selectedStage = data.stage || "Mid-season";
+
+                    document.getElementById("modeSelect").value = currentMode;
+                    document.getElementById("cropSelect").value = selectedCrop;
+                    document.getElementById("sowingDateInput").value = sowingDate;
+                    if (stageSource === "MANUAL") {
                         document.getElementById("stageSelect").value = selectedStage;
-                        updateCropParametersUI();
-                        refreshControlUI();
                     }
-                }).catch(e => console.log("Control status sync error"));
-        }
-
-        function updateCropParametersUI() {
-            selectedCrop = document.getElementById("cropSelect").value;
-            selectedStage = document.getElementById("stageSelect").value;
-            const crop = cropSpecs[selectedCrop];
-            if (crop && crop.stages[selectedStage]) {
-                const st = crop.stages[selectedStage];
-                document.getElementById("crop_kc_val").textContent = st.kc;
-                document.getElementById("crop_root_val").textContent = st.root;
-                document.getElementById("crop_days_val").textContent = `${st.days} / ${crop.total}d`;
-
-                // Update FAO-56 Silt-Loam Pump ON trigger (FC - p * TAW)
-                const trigger = (SOIL_FC - (crop.p * SOIL_TAW)).toFixed(1);
-                document.getElementById("ui_trigger_val").textContent = trigger;
-            }
-        }
-
-        function updateCropParameters() {
-            updateCropParametersUI();
-            sendControlToFirebase();
+                    updateCropParametersUI();
+                    refreshControlUI();
+                }
+            } catch (e) {}
         }
 
         function updateControlMode() {
@@ -551,16 +937,16 @@
 
             if (currentMode === "AUTO") {
                 pumpRow.classList.add("opacity-50", "pointer-events-none");
-                pumpBtn.innerText = "Auto Mode Active";
-                pumpBtn.className = "bg-gray-400 text-white font-bold py-2 px-6 rounded-lg shadow-sm";
+                pumpBtn.innerText = "Controlled by FAO-56";
+                pumpBtn.className = "bg-slate-400 text-white text-xs font-bold py-2.5 px-4 rounded-xl";
             } else {
                 pumpRow.classList.remove("opacity-50", "pointer-events-none");
                 if (currentPump === "ON") {
-                    pumpBtn.innerText = "Turn OFF";
-                    pumpBtn.className = "bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg shadow-sm transition-colors duration-300";
+                    pumpBtn.innerText = "Turn OFF Pump";
+                    pumpBtn.className = "bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-sm transition";
                 } else {
-                    pumpBtn.innerText = "Turn ON";
-                    pumpBtn.className = "bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg shadow-sm transition-colors duration-300";
+                    pumpBtn.innerText = "Turn ON Pump";
+                    pumpBtn.className = "bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-sm transition";
                 }
             }
         }
@@ -573,15 +959,43 @@
                     mode: currentMode,
                     pump: currentPump,
                     crop: selectedCrop,
-                    stage: selectedStage
+                    stage: selectedStage,
+                    sowing_date: sowingDate,
+                    stage_source: stageSource,
+                    das: currentDAS
                 })
             });
         }
 
+        function toggleSpecsModal(show) {
+            document.getElementById("specsModal").classList.toggle("hidden", !show);
+        }
+
+        function exportTelemetryCSV() {
+            if (telemetryLogs.length === 0) {
+                alert("Waiting for live sensor packets to log. Start Wokwi simulation first.");
+                return;
+            }
+            const headers = Object.keys(telemetryLogs[0]).join(",");
+            const rows = telemetryLogs.map(r => Object.values(r).join(",")).join("\n");
+            const blob = new Blob([headers + "\n" + rows], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Peshawar_Irrigation_Telemetry_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+
+        // Fixed Polling Loop (Runs immediately & every 3.5 seconds)
+        function poll() {
+            fetchLatest();
+            fetchDecision();
+            fetchControlStatus();
+        }
+
         updateCropParametersUI();
-        fetchControlStatus();
+        refreshControlUI();
         poll();
-        setInterval(poll, 4000);
+        setInterval(poll, 3500);
     </script>
 </body>
 </html>
