@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Irrigation Control Panel — UET Peshawar</title>
+    <title>Smart Irrigation Control Panel - UET Peshawar</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -34,7 +34,7 @@
                     <div class="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
                         <span id="statusDot" class="w-2 h-2 rounded-full bg-yellow-400"></span>
                         <span id="statusText">Connecting...</span>
-                        <span>|</span>
+                        <span>-</span>
                         <span>Peshawar Field Station (34.01°N, 359m)</span>
                     </div>
                 </div>
@@ -80,7 +80,7 @@
                     <span id="volumeValue" class="text-2xl font-bold text-blue-600">43.1</span>
                     <span class="text-xs text-gray-500">Liters</span>
                 </div>
-                <p class="text-[11px] text-gray-400 mt-1">Plot: 10 m² | Drip Eff: 90%</p>
+                <p class="text-[11px] text-gray-400 mt-1">Plot: 10 m² (90% drip eff.)</p>
             </div>
 
             <div class="bg-white p-4 rounded-xl border border-gray-200">
@@ -96,7 +96,7 @@
         <!-- Two-Column Layout -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-            <!-- Left Column: Soil Sensors, Weather & Chart -->
+            <!-- Left Column: Soil Sensors, Weather and Chart -->
             <div class="lg:col-span-7 space-y-5">
 
                 <!-- Soil Moisture Section -->
@@ -104,7 +104,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                         <div>
                             <h2 class="text-sm font-bold text-gray-900">Soil Moisture (Silt Loam)</h2>
-                            <p class="text-xs text-gray-500">Peshawar Soil Limits: FC 33% | PWP 13% | TAW 20%</p>
+                            <p class="text-xs text-gray-500">Peshawar Soil Limits: FC 33%, PWP 13%, TAW 20%</p>
                         </div>
                         <span id="sensorBadge" class="text-xs font-semibold bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded">
                             3/3 Sensors Active
@@ -177,7 +177,7 @@
                     </div>
                 </div>
 
-                <!-- Air Temperature & Humidity -->
+                <!-- Air Temperature and Humidity -->
                 <div class="grid grid-cols-2 gap-4">
                     <div class="bg-white p-4 rounded-xl border border-gray-200 flex items-center gap-3.5">
                         <div class="w-11 h-11 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center text-xl">
@@ -205,7 +205,7 @@
                 <!-- Live Graph -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200">
                     <div class="flex justify-between items-center mb-3">
-                        <h3 class="text-sm font-bold text-gray-900">Moisture & Temperature Log</h3>
+                        <h3 class="text-sm font-bold text-gray-900">Moisture and Temperature Log</h3>
                         <span class="text-xs text-gray-400">Live sensor graph</span>
                     </div>
                     <div class="relative h-52 w-full">
@@ -215,7 +215,7 @@
 
             </div>
 
-            <!-- Right Column: Pump Controls, Crop Stage & Project Info -->
+            <!-- Right Column: Pump Controls, Crop Stage and Project Info -->
             <div class="lg:col-span-5 space-y-5">
 
                 <!-- Pump Control Card -->
@@ -251,10 +251,10 @@
                     </div>
                 </div>
 
-                <!-- Crop & Growth Stage Card -->
+                <!-- Crop and Growth Stage Card -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-3.5">
                     <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-bold text-gray-900">Crop & Growth Stage</h3>
+                        <h3 class="text-sm font-bold text-gray-900">Crop and Growth Stage</h3>
                         <span id="stageSourceTag" class="text-xs font-semibold bg-green-50 text-green-700 px-2 py-0.5 rounded">
                             Auto by Date
                         </span>
@@ -310,10 +310,10 @@
                     </div>
                 </div>
 
-                <!-- Controller Output & Water Saving Summary -->
+                <!-- Irrigation Summary and Water Saving -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
                     <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-bold text-gray-900">Controller Output</h3>
+                        <h3 class="text-sm font-bold text-gray-900">Irrigation Summary</h3>
                         <span id="etcBadge" class="text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
                             ETc: 3.88 mm/d
                         </span>
@@ -321,7 +321,7 @@
 
                     <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
                         <p id="controllerNote" class="text-xs text-gray-700 leading-relaxed">
-                            Wheat (Mid-season) | Kc=1.15, Root=1.2m. Silt Loam Trigger: &lt;22.0% (FC=33.0%). ETo=3.37 mm/d, ETc=3.88 mm/d -> Req=43.1L (~7.2 min).
+                            Selected Crop: Wheat (Mid-season stage), Kc = 1.15, Root Depth = 1.2 m. Pump starts below 22.0% soil moisture (Field Capacity: 33.0%). Water required today is 43.1 Liters (7.2 minutes pump run time).
                         </p>
                     </div>
 
@@ -336,7 +336,7 @@
                 <!-- University Project Details -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200">
                     <p class="text-[11px] font-bold uppercase tracking-wide text-green-700">
-                        Department of Agricultural Engineering — UET Peshawar
+                        Department of Agricultural Engineering, UET Peshawar
                     </p>
                     <h3 class="text-sm font-bold text-gray-900 mt-1">Final Year Design Project (FYDP)</h3>
                     <div class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 space-y-1.5">
@@ -358,7 +358,7 @@
     <div id="equationsPopup" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-lg w-full p-5 border border-gray-200 shadow-lg space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-gray-100 pb-3">
-                <h3 class="text-base font-bold text-gray-900">Engineering Formulas & Constants</h3>
+                <h3 class="text-base font-bold text-gray-900">Engineering Formulas and Constants</h3>
                 <button onclick="hideEquations()" class="text-gray-400 hover:text-gray-700 text-lg">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -367,15 +367,15 @@
             <div class="space-y-3 text-xs text-gray-700">
                 <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
                     <p class="font-bold text-gray-900">1. Offline Penman-Monteith ETo (FAO-56 Eq. 6)</p>
-                    <p class="mt-1">Calculated on ESP32 using DHT22 temperature & humidity with Peshawar latitude (34.01°N), elevation (359 m), kRs = 0.16, and wind speed u2 = 2.0 m/s.</p>
+                    <p class="mt-1">Calculated on ESP32 using DHT22 temperature and humidity with Peshawar latitude (34.01°N), elevation (359 m), kRs = 0.16, and wind speed u2 = 2.0 m/s.</p>
                 </div>
                 <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
                     <p class="font-bold text-gray-900">2. Soil Moisture Trigger (Peshawar Silt Loam)</p>
                     <p class="mt-1">FC = 33.0%, PWP = 13.0%, TAW = 20.0%. Pump starts when average moisture drops below FC - (p x TAW).</p>
                 </div>
                 <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                    <p class="font-bold text-gray-900">3. Water Volume & Pump Run Time</p>
-                    <p class="mt-1">ETc = Kc x ETo | Gross Depth dg = ETc / 0.90 | Volume V = dg x 10 m² | Time T = V / 6.0 L/min.</p>
+                    <p class="font-bold text-gray-900">3. Water Volume and Pump Run Time</p>
+                    <p class="mt-1">ETc = Kc x ETo, Gross Depth dg = ETc / 0.90, Volume V = dg x 10 m², Time T = V / 6.0 L/min.</p>
                 </div>
             </div>
 
@@ -400,7 +400,7 @@
         let previousPumpOn = false;
         let logRows = [];
 
-        // Peshawar Geographic & Soil Constants
+        // Peshawar Geographic and Soil Constants
         const LATITUDE = 34.01;
         const ELEVATION = 359.0;
         const KRS = 0.16;
@@ -571,7 +571,8 @@
 
             const num = 0.408 * delta * Rn + gamma * (900.0 / (tmean + 273.0)) * WIND_U2 * vpd;
             const den = delta + gamma * (1.0 + 0.34 * WIND_U2);
-            return { eto: Math.max(num / den, 0.5), vpd, ea };
+            const eto = Math.round(Math.max(num / den, 0.5) * 100) / 100;
+            return { eto, vpd, ea };
         }
 
         // Calculate Days After Sowing (DAS)
@@ -635,12 +636,13 @@
             const crop = CROPS[activeCrop];
             const kc = crop.stages[activeStage].kc;
             const res = computePenmanMonteith(temp, humidity);
-            const etc = kc * res.eto;
-            const dripLiters = (etc / DRIP_EFF) * PLOT_AREA;
-            const runtimeMin = dripLiters / PUMP_FLOW;
+            const etc = Math.round(kc * res.eto * 100) / 100;
+            const dgDrip = Math.round((etc / DRIP_EFF) * 100) / 100;
+            const dripLiters = Math.round(dgDrip * PLOT_AREA * 10) / 10;
+            const runtimeMin = Math.round((dripLiters / PUMP_FLOW) * 10) / 10;
 
-            const floodLiters = (etc / FLOOD_EFF) * PLOT_AREA;
-            const savedLiters = Math.max(floodLiters - dripLiters, 0);
+            const floodLiters = Math.round(((etc / FLOOD_EFF) * PLOT_AREA) * 10) / 10;
+            const savedLiters = Math.max(Math.round((floodLiters - dripLiters) * 10) / 10, 0);
 
             document.getElementById("etoValue").textContent = res.eto.toFixed(2);
             document.getElementById("etcValue").textContent = etc.toFixed(2);
@@ -856,8 +858,12 @@
                 const res = await fetch(DB_URL + "/decision.json?t=" + Date.now());
                 const data = await res.json();
                 if (data && data.recommendation) {
-                    document.getElementById("controllerNote").textContent = data.recommendation;
-                    document.getElementById("etcBadge").textContent = data.computed_ai_at || "—";
+                    const cleanMsg = String(data.recommendation)
+                        .replace(/\s*\|\s*/g, ", ")
+                        .replace(/\s*->\s*/g, ", ")
+                        .replace(/[—–~]/g, "");
+                    document.getElementById("controllerNote").textContent = cleanMsg;
+                    document.getElementById("etcBadge").textContent = data.etc_text || data.computed_ai_at || "-";
                 }
             } catch (err) {}
         }
