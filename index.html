@@ -1,930 +1,510 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Irrigation Control Panel - UET Peshawar</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FYDP | Hybrid Smart Irrigation Dashboard (Peshawar Basin)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.15);
+      --blue: #38bdf8;
+      --blue-bg: rgba(56, 189, 248, 0.15);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+    }
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text-main); padding: 20px; line-height: 1.5; }
+    .container { max-width: 1180px; margin: 0 auto; }
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f3f5f7;
-            color: #1f2937;
-        }
-    </style>
+    /* Header */
+    header {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+      padding: 20px 24px; margin-bottom: 20px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 15px;
+    }
+    .title-block h1 { font-size: 1.35rem; font-weight: 700; color: #fff; }
+    .title-block p { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
+    .badges { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .badge-live { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .badge-offline { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .badge-site { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(56,189,248,0.3); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    /* Grid Layouts */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; margin-bottom: 20px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 20px;
+    }
+    .card-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; }
+    .card-value { font-size: 2rem; font-weight: 700; margin: 8px 0 4px; }
+    .card-sub { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* Progress Bar */
+    .bar-bg { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { height: 100%; background: var(--blue); transition: width 0.4s ease; }
+
+    /* Graph Container */
+    .chart-card { margin-bottom: 20px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .chart-wrapper { position: relative; height: 300px; width: 100%; }
+    .btn-clear {
+      width: auto; padding: 6px 12px; font-size: 0.78rem; background: #0f172a;
+      border: 1px solid var(--card-border); color: var(--text-muted); border-radius: 8px; cursor: pointer;
+    }
+    .btn-clear:hover { color: #fff; border-color: var(--blue); }
+
+    /* Dual Model Comparison Cards */
+    .model-card { position: relative; overflow: hidden; }
+    .model-card.soil { border-top: 4px solid var(--blue); }
+    .model-card.pm { border-top: 4px solid var(--green); }
+    .model-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .model-tag { font-size: 0.72rem; padding: 3px 9px; border-radius: 6px; font-weight: 600; }
+    .tag-blue { background: var(--blue-bg); color: var(--blue); }
+    .tag-green { background: var(--green-bg); color: var(--green); }
+
+    .metric-row {
+      display: flex; justify-content: space-between; padding: 10px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6); font-size: 0.92rem;
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-val { font-weight: 700; color: #fff; }
+
+    /* Sensor Array Pills */
+    .sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .sensor-box {
+      background: #0f172a; border: 1px solid var(--card-border); border-radius: 10px;
+      padding: 12px; text-align: center;
+    }
+    .sensor-box span { display: block; font-size: 0.75rem; color: var(--text-muted); }
+    .sensor-box strong { font-size: 1.15rem; color: var(--blue); }
+
+    /* Controls */
+    .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+    select, button.btn-primary {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--card-border);
+      background: #0f172a; color: #fff; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    button.btn-primary { background: #2563eb; border-color: #3b82f6; }
+    button.btn-primary:hover { background: #1d4ed8; }
+
+    /* Summary Banner */
+    .summary-box {
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px; padding: 16px 20px; font-size: 0.92rem; color: #e2e8f0;
+    }
+    .summary-box strong { color: var(--blue); }
+
+    footer { text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 24px; }
+  </style>
 </head>
-<body class="pb-12">
-
-    <!-- Top Header Bar -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-green-700 text-white flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-seedling"></i>
-                </div>
-                <div>
-                    <h1 class="text-base md:text-lg font-bold text-gray-900">
-                        Smart Irrigation Control Panel
-                    </h1>
-                    <div class="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
-                        <span id="statusDot" class="w-2 h-2 rounded-full bg-yellow-400"></span>
-                        <span id="statusText">Connecting...</span>
-                        <span>-</span>
-                        <span>Peshawar Field Station (34.01°N, 359m)</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button onclick="showEquations()" class="text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg border border-gray-300">
-                    <i class="fa-solid fa-calculator mr-1 text-green-700"></i> Formulas
-                </button>
-                <button onclick="exportDataCSV()" class="text-xs font-semibold text-white bg-green-700 hover:bg-green-800 px-3.5 py-2 rounded-lg">
-                    <i class="fa-solid fa-download mr-1"></i> Download CSV (<span id="rowCount">0</span>)
-                </button>
-            </div>
-        </div>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="title-block">
+        <h1>Hybrid Soil–Climate Smart Irrigation Controller</h1>
+        <p>Dept. of Agricultural Engineering, UET Peshawar &bull; Silt Loam (FC: 33%, PWP: 13%) &bull; 10 m&sup2; Drip Plot</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-site">34.01&deg;N, 71.52&deg;E (359 m)</span>
+        <span id="connBadge" class="badge badge-offline"><span class="dot"></span> Connecting Firebase...</span>
+      </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="max-w-6xl mx-auto px-4 mt-5 space-y-5">
+    <!-- TOP 4 KPI CARDS -->
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-label">Avg Soil Moisture (3 Probes)</div>
+        <div class="card-value" id="avgMoisture">-- %</div>
+        <div class="card-sub">FC: 33.0% | Wilting Point: 13.0%</div>
+        <div class="bar-bg"><div class="bar-fill" id="moistureBar" style="width: 0%;"></div></div>
+      </div>
 
-        <!-- Top 4 Water Calculation Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div class="bg-white p-4 rounded-xl border border-gray-200">
-                <p class="text-xs font-medium text-gray-500">Reference ET (ETo)</p>
-                <div class="mt-1.5 flex items-baseline gap-1">
-                    <span id="etoValue" class="text-2xl font-bold text-gray-900">3.37</span>
-                    <span class="text-xs text-gray-500">mm/day</span>
-                </div>
-                <p class="text-[11px] text-gray-400 mt-1">FAO-56 Penman-Monteith</p>
-            </div>
+      <div class="card">
+        <div class="card-label">Air Temperature (DHT22)</div>
+        <div class="card-value" id="tempVal">-- &deg;C</div>
+        <div class="card-sub">Heat-Stress Threshold: &gt; 35.0 &deg;C</div>
+      </div>
 
-            <div class="bg-white p-4 rounded-xl border border-gray-200">
-                <p class="text-xs font-medium text-gray-500">Crop Water Need (ETc)</p>
-                <div class="mt-1.5 flex items-baseline gap-1">
-                    <span id="etcValue" class="text-2xl font-bold text-green-700">3.88</span>
-                    <span class="text-xs text-gray-500">mm/day</span>
-                </div>
-                <p class="text-[11px] text-gray-400 mt-1">ETc = Kc x ETo</p>
-            </div>
+      <div class="card">
+        <div class="card-label">Relative Humidity (DHT22)</div>
+        <div class="card-value" id="humVal">-- %</div>
+        <div class="card-sub">Dry-Air Override: &lt; 30.0 %</div>
+      </div>
 
-            <div class="bg-white p-4 rounded-xl border border-gray-200">
-                <p class="text-xs font-medium text-gray-500">Water Volume Needed</p>
-                <div class="mt-1.5 flex items-baseline gap-1">
-                    <span id="volumeValue" class="text-2xl font-bold text-blue-600">43.1</span>
-                    <span class="text-xs text-gray-500">Liters</span>
-                </div>
-                <p class="text-[11px] text-gray-400 mt-1">Plot: 10 m² (90% drip eff.)</p>
-            </div>
-
-            <div class="bg-white p-4 rounded-xl border border-gray-200">
-                <p class="text-xs font-medium text-gray-500">Pump Run Time</p>
-                <div class="mt-1.5 flex items-baseline gap-1">
-                    <span id="runtimeValue" class="text-2xl font-bold text-gray-900">7.2</span>
-                    <span class="text-xs text-gray-500">min</span>
-                </div>
-                <p class="text-[11px] text-gray-400 mt-1">Pump Flow: 6.0 L/min</p>
-            </div>
-        </div>
-
-        <!-- Two-Column Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-            <!-- Left Column: Soil Sensors, Weather and Chart -->
-            <div class="lg:col-span-7 space-y-5">
-
-                <!-- Soil Moisture Section -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200">
-                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-                        <div>
-                            <h2 class="text-sm font-bold text-gray-900">Soil Moisture (Silt Loam)</h2>
-                            <p class="text-xs text-gray-500">Peshawar Soil Limits: FC 33%, PWP 13%, TAW 20%</p>
-                        </div>
-                        <span id="sensorBadge" class="text-xs font-semibold bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded">
-                            3/3 Sensors Active
-                        </span>
-                    </div>
-
-                    <!-- Average Moisture Box -->
-                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-4">
-                        <div class="flex justify-between items-end mb-2">
-                            <div>
-                                <span class="text-xs text-gray-500 block">Average Field Moisture</span>
-                                <span id="moistureValue" class="text-3xl font-bold text-gray-900">21.1</span>
-                                <span class="text-base font-semibold text-gray-500">%</span>
-                            </div>
-                            <div class="text-right">
-                                <span id="soilStatusTag" class="text-xs font-semibold px-2.5 py-1 rounded bg-amber-100 text-amber-800">
-                                    Needs Water
-                                </span>
-                                <p class="text-xs text-gray-500 mt-1">
-                                    Water Depletion: <strong id="depletionValue">59.5%</strong>
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden mt-2">
-                            <div id="moistureBar" class="bg-blue-600 h-3 rounded-full transition-all duration-500" style="width: 21.1%"></div>
-                        </div>
-
-                        <div class="flex justify-between text-xs text-gray-500 mt-2 font-medium">
-                            <span>Wilting Point: 13%</span>
-                            <span class="text-amber-700 font-semibold">Pump ON below: <span id="triggerValue">22.0</span>%</span>
-                            <span>Field Capacity: 33%</span>
-                        </div>
-                    </div>
-
-                    <!-- Individual 3 Sensors -->
-                    <div class="grid grid-cols-3 gap-3">
-                        <div class="p-3 rounded-lg border border-gray-200 bg-white">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-semibold text-gray-500">Sensor 1 (Start)</span>
-                                <span id="dot1" class="w-2 h-2 rounded-full bg-green-500"></span>
-                            </div>
-                            <div id="s1Value" class="text-lg font-bold text-gray-900 mt-1">--%</div>
-                            <div class="w-full bg-gray-100 h-1.5 rounded-full mt-1.5">
-                                <div id="bar1" class="bg-blue-500 h-1.5 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-lg border border-gray-200 bg-white">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-semibold text-gray-500">Sensor 2 (Middle)</span>
-                                <span id="dot2" class="w-2 h-2 rounded-full bg-green-500"></span>
-                            </div>
-                            <div id="s2Value" class="text-lg font-bold text-gray-900 mt-1">--%</div>
-                            <div class="w-full bg-gray-100 h-1.5 rounded-full mt-1.5">
-                                <div id="bar2" class="bg-blue-500 h-1.5 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-lg border border-gray-200 bg-white">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-semibold text-gray-500">Sensor 3 (End)</span>
-                                <span id="dot3" class="w-2 h-2 rounded-full bg-green-500"></span>
-                            </div>
-                            <div id="s3Value" class="text-lg font-bold text-gray-900 mt-1">--%</div>
-                            <div class="w-full bg-gray-100 h-1.5 rounded-full mt-1.5">
-                                <div id="bar3" class="bg-blue-500 h-1.5 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Air Temperature and Humidity -->
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="bg-white p-4 rounded-xl border border-gray-200 flex items-center gap-3.5">
-                        <div class="w-11 h-11 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center text-xl">
-                            <i class="fa-solid fa-temperature-half"></i>
-                        </div>
-                        <div>
-                            <p class="text-xs text-gray-500 font-medium">Air Temperature</p>
-                            <h3 class="text-xl font-bold text-gray-900"><span id="tempValue">27.1</span>°C</h3>
-                            <p class="text-[11px] text-gray-400">VPD: <span id="vpdValue">1.92 kPa</span></p>
-                        </div>
-                    </div>
-
-                    <div class="bg-white p-4 rounded-xl border border-gray-200 flex items-center gap-3.5">
-                        <div class="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
-                            <i class="fa-solid fa-droplet"></i>
-                        </div>
-                        <div>
-                            <p class="text-xs text-gray-500 font-medium">Relative Humidity</p>
-                            <h3 class="text-xl font-bold text-gray-900"><span id="humidityValue">40.0</span>%</h3>
-                            <p class="text-[11px] text-gray-400">Vapor Pressure: <span id="eaValue">1.28 kPa</span></p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Live Graph -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200">
-                    <div class="flex justify-between items-center mb-3">
-                        <h3 class="text-sm font-bold text-gray-900">Moisture and Temperature Log</h3>
-                        <span class="text-xs text-gray-400">Live sensor graph</span>
-                    </div>
-                    <div class="relative h-52 w-full">
-                        <canvas id="sensorChart"></canvas>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Right Column: Pump Controls, Crop Stage and Project Info -->
-            <div class="lg:col-span-5 space-y-5">
-
-                <!-- Pump Control Card -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-4">
-                    <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-bold text-gray-900">Water Pump Control</h3>
-                        <span id="modeBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-gray-100 text-gray-700">AUTO</span>
-                    </div>
-
-                    <div id="pumpBox" class="p-3.5 rounded-lg border border-gray-200 bg-gray-50 flex justify-between items-center">
-                        <div class="flex items-center gap-3">
-                            <i id="pumpIcon" class="fa-solid fa-power-off text-lg text-gray-400"></i>
-                            <div>
-                                <p id="pumpText" class="text-sm font-bold text-gray-800">Pump is OFF</p>
-                                <p class="text-xs text-gray-500">Controller Pin: GPIO 4</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex justify-between items-center pt-1">
-                        <label for="modeDropdown" class="text-xs font-semibold text-gray-600">Control Mode:</label>
-                        <select id="modeDropdown" onchange="changeControlMode()" class="bg-gray-50 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg px-3 py-2 outline-none focus:border-green-700">
-                            <option value="AUTO">Automatic (Soil + FAO-56)</option>
-                            <option value="MANUAL">Manual Control</option>
-                        </select>
-                    </div>
-
-                    <div id="manualSwitchRow" class="flex justify-between items-center pt-3 border-t border-gray-100">
-                        <span class="text-xs font-semibold text-gray-600">Manual Switch:</span>
-                        <button id="manualPumpBtn" onclick="switchManualPump()" class="bg-green-700 hover:bg-green-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-                            Turn Pump ON
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Crop and Growth Stage Card -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-3.5">
-                    <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-bold text-gray-900">Crop and Growth Stage</h3>
-                        <span id="stageSourceTag" class="text-xs font-semibold bg-green-50 text-green-700 px-2 py-0.5 rounded">
-                            Auto by Date
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">Crop Type</label>
-                            <select id="cropDropdown" onchange="onCropOrDateUpdated()" class="w-full bg-gray-50 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg p-2.5 outline-none focus:border-green-700">
-                                <option value="Wheat">Wheat (Gandum)</option>
-                                <option value="Maize">Maize (Makai)</option>
-                                <option value="Tomato">Tomato (Tamatar)</option>
-                                <option value="Chilli">Chilli (Mirch)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">Growth Stage</label>
-                            <select id="stageDropdown" onchange="onManualStageSelected()" class="w-full bg-gray-50 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg p-2.5 outline-none focus:border-green-700">
-                                <option value="Initial">Initial</option>
-                                <option value="Development">Development</option>
-                                <option value="Mid-season" selected>Mid-season</option>
-                                <option value="Late-season">Late-season</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Sowing Date Selector -->
-                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center">
-                        <div>
-                            <label for="sowDatePicker" class="text-[11px] font-medium text-gray-500 block">Sowing Date (Auto Stage)</label>
-                            <input type="date" id="sowDatePicker" value="2026-10-01" onchange="onCropOrDateUpdated()" class="text-xs font-bold text-gray-800 bg-transparent outline-none mt-0.5 cursor-pointer">
-                        </div>
-                        <button id="resetDateBtn" onclick="onCropOrDateUpdated()" class="hidden text-xs font-semibold bg-green-700 text-white px-2.5 py-1.5 rounded hover:bg-green-800">
-                            Reset to Auto
-                        </button>
-                    </div>
-
-                    <!-- Crop Parameters -->
-                    <div class="grid grid-cols-3 gap-2 text-center pt-1">
-                        <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200">
-                            <span class="text-[11px] text-gray-500 block">Crop Kc</span>
-                            <span id="kcText" class="text-sm font-bold text-gray-900">1.15</span>
-                        </div>
-                        <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200">
-                            <span class="text-[11px] text-gray-500 block">Root Depth</span>
-                            <span id="rootText" class="text-sm font-bold text-gray-900">1.2 m</span>
-                        </div>
-                        <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200">
-                            <span class="text-[11px] text-gray-500 block">Crop Age</span>
-                            <span id="dasText" class="text-sm font-bold text-green-700">Day 62/140</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Irrigation Summary and Water Saving -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200 space-y-3">
-                    <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-bold text-gray-900">Irrigation Summary</h3>
-                        <span id="etcBadge" class="text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
-                            ETc: 3.88 mm/d
-                        </span>
-                    </div>
-
-                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
-                        <p id="controllerNote" class="text-xs text-gray-700 leading-relaxed">
-                            Selected Crop: Wheat (Mid-season stage), Kc = 1.15, Root Depth = 1.2 m. Pump starts below 22.0% soil moisture (Field Capacity: 33.0%). Water required today is 43.1 Liters (7.2 minutes pump run time).
-                        </p>
-                    </div>
-
-                    <div class="bg-green-50 border border-green-200 p-3 rounded-lg">
-                        <p class="text-xs font-bold text-green-900 mb-1">Water Saving (Drip vs. Flood Irrigation)</p>
-                        <p class="text-xs text-green-800 leading-relaxed">
-                            Drip irrigation (90% efficiency) uses <strong id="dripWaterText">43.1 L</strong> instead of <strong id="floodWaterText">110.9 L</strong> in traditional flood irrigation (35% efficiency), saving <strong id="savedWaterText">67.8 L (61.1%)</strong>.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- University Project Details -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200">
-                    <p class="text-[11px] font-bold uppercase tracking-wide text-green-700">
-                        Department of Agricultural Engineering, UET Peshawar
-                    </p>
-                    <h3 class="text-sm font-bold text-gray-900 mt-1">Final Year Design Project (FYDP)</h3>
-                    <div class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 space-y-1.5">
-                        <p><strong class="text-gray-800">Supervisor:</strong> Dr. Arshad Ali</p>
-                        <p><strong class="text-gray-800">Students:</strong> Luqman Khan (23PWAGR0901), Umair Khan (23PWAGR0900), Muhammad Zaryab (23PWAGR0921)</p>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <footer class="text-center text-xs text-gray-400 pt-2">
-            <span id="lastSyncLabel">Waiting for live sensor reading...</span>
-        </footer>
-    </main>
-
-    <!-- Formulas Popup Window -->
-    <div id="equationsPopup" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-lg w-full p-5 border border-gray-200 shadow-lg space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b border-gray-100 pb-3">
-                <h3 class="text-base font-bold text-gray-900">Engineering Formulas and Constants</h3>
-                <button onclick="hideEquations()" class="text-gray-400 hover:text-gray-700 text-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-xs text-gray-700">
-                <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                    <p class="font-bold text-gray-900">1. Offline Penman-Monteith ETo (FAO-56 Eq. 6)</p>
-                    <p class="mt-1">Calculated on ESP32 using DHT22 temperature and humidity with Peshawar latitude (34.01°N), elevation (359 m), kRs = 0.16, and wind speed u2 = 2.0 m/s.</p>
-                </div>
-                <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                    <p class="font-bold text-gray-900">2. Soil Moisture Trigger (Peshawar Silt Loam)</p>
-                    <p class="mt-1">FC = 33.0%, PWP = 13.0%, TAW = 20.0%. Pump starts when average moisture drops below FC - (p x TAW).</p>
-                </div>
-                <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                    <p class="font-bold text-gray-900">3. Water Volume and Pump Run Time</p>
-                    <p class="mt-1">ETc = Kc x ETo, Gross Depth dg = ETc / 0.90, Volume V = dg x 10 m², Time T = V / 6.0 L/min.</p>
-                </div>
-            </div>
-
-            <div class="text-right">
-                <button onclick="hideEquations()" class="bg-green-700 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-green-800">
-                    Close
-                </button>
-            </div>
-        </div>
+      <div class="card">
+        <div class="card-label">Drip Pump Actuator (6 L/min)</div>
+        <div class="card-value" id="pumpState" style="color: var(--text-muted);">--</div>
+        <div class="card-sub" id="cutoffStatus">State: Waiting for telemetry...</div>
+      </div>
     </div>
 
-    <script>
-        const DB_URL = "https://smart-irrigation-fydp-default-rtdb.firebaseio.com";
+    <!-- LIVE SOIL MOISTURE DEPLETION & RECHARGE GRAPH -->
+    <div class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="card-label">Real-Time Root-Zone Water Balance Curve</div>
+          <h2 style="font-size: 1.1rem; margin-top: 2px;">Soil Moisture Depletion &amp; Irrigation Recharge Graph</h2>
+        </div>
+        <button class="btn-clear" onclick="resetChart()">Reset Graph</button>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="moistureChart"></canvas>
+      </div>
+    </div>
 
-        let controlMode = "AUTO";
-        let manualPumpState = "OFF";
-        let activeCrop = "Wheat";
-        let activeStage = "Mid-season";
-        let sowDate = "2026-10-01";
-        let stageMode = "AUTO";
-        let cropDays = 62;
-        let previousPumpOn = false;
-        let logRows = [];
+    <!-- SIDE-BY-SIDE DUAL MODEL COMPARISON -->
+    <div class="grid-2">
+      <!-- MODEL 1: SOIL DEFICIT -->
+      <div class="card model-card soil">
+        <div class="model-header">
+          <div>
+            <div class="card-label">Model 1: Root-Zone Feedback</div>
+            <h2 style="font-size: 1.1rem; margin-top: 2px;">Soil Moisture Deficit (SMD)</h2>
+          </div>
+          <span class="model-tag tag-blue">When &amp; Root Refill</span>
+        </div>
+        <div class="metric-row">
+          <span>Required Irrigation Volume</span>
+          <span class="metric-val" id="soilVol">-- Liters</span>
+        </div>
+        <div class="metric-row">
+          <span>Calculated Pump Runtime</span>
+          <span class="metric-val" id="soilMin">-- min</span>
+        </div>
+        <div class="metric-row">
+          <span>Soil Hydraulic Reference</span>
+          <span class="metric-val">FC 33% &rarr; &theta;<sub>current</sub> (&eta; = 90%)</span>
+        </div>
+      </div>
 
-        // Peshawar Geographic and Soil Constants
-        const LATITUDE = 34.01;
-        const ELEVATION = 359.0;
-        const KRS = 0.16;
-        const WIND_U2 = 2.0;
-        const FC = 33.0;
-        const PWP = 13.0;
-        const TAW = 20.0;
-        const DRIP_EFF = 0.90;
-        const FLOOD_EFF = 0.35;
-        const PLOT_AREA = 10.0;
-        const PUMP_FLOW = 6.0;
+      <!-- MODEL 2: OFFLINE FAO-56 PENMAN-MONTEITH -->
+      <div class="card model-card pm">
+        <div class="model-header">
+          <div>
+            <div class="card-label">Model 2: Climatic Demand</div>
+            <h2 style="font-size: 1.1rem; margin-top: 2px;">Offline FAO-56 Penman-Monteith</h2>
+          </div>
+          <span class="model-tag tag-green">Daily ET<sub>c</sub> Budget</span>
+        </div>
+        <div class="metric-row">
+          <span>Reference &amp; Crop ET (ET<sub>o</sub> / ET<sub>c</sub>)</span>
+          <span class="metric-val" id="etVals">-- / -- mm/d</span>
+        </div>
+        <div class="metric-row">
+          <span>Required Irrigation Volume</span>
+          <span class="metric-val" id="pmVol">-- Liters</span>
+        </div>
+        <div class="metric-row">
+          <span>Calculated Pump Runtime</span>
+          <span class="metric-val" id="pmMin">-- min</span>
+        </div>
+      </div>
+    </div>
 
-        // FAO-56 Table 12 Crop Values
-        const CROPS = {
-            "Wheat": {
-                totalDays: 140, p: 0.55,
-                stages: {
-                    "Initial":     { endDay: 20,  kc: 0.70, root: "0.3 m" },
-                    "Development": { endDay: 50,  kc: 0.75, root: "0.7 m" },
-                    "Mid-season":  { endDay: 110, kc: 1.15, root: "1.2 m" },
-                    "Late-season": { endDay: 140, kc: 0.40, root: "1.2 m" }
+    <!-- SPATIAL SENSORS + CONTROLLER SETTINGS -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Spatial Soil Sensor Array (Peshawar Silt Loam)</div>
+        <p class="card-sub" style="margin-top: 4px;">Fault-tolerant 3-point averaging across drip lateral line</p>
+        <div class="sensor-grid">
+          <div class="sensor-box">
+            <span>Probe 1 (Head)</span>
+            <strong id="s1Val">-- %</strong>
+          </div>
+          <div class="sensor-box">
+            <span>Probe 2 (Mid)</span>
+            <strong id="s2Val">-- %</strong>
+          </div>
+          <div class="sensor-box">
+            <span>Probe 3 (Tail)</span>
+            <strong id="s3Val">-- %</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Controller Parameters &amp; Mode Override</div>
+        <div class="control-grid">
+          <div>
+            <label for="cropSelect">Crop (FAO-56 Table 12)</label>
+            <select id="cropSelect">
+              <option value="Wheat">Wheat (p = 0.55)</option>
+              <option value="Maize">Maize (p = 0.55)</option>
+              <option value="Tomato">Tomato (p = 0.40)</option>
+              <option value="Chilli">Chilli (p = 0.30)</option>
+            </select>
+          </div>
+          <div>
+            <label for="stageSelect">Growth Stage (K<sub>c</sub> &amp; Z<sub>r</sub>)</label>
+            <select id="stageSelect">
+              <option value="Initial">Initial</option>
+              <option value="Development">Development</option>
+              <option value="Mid-season" selected>Mid-season</option>
+              <option value="Late-season">Late-season</option>
+            </select>
+          </div>
+          <div>
+            <label for="modeSelect">Control Mode</label>
+            <select id="modeSelect">
+              <option value="AUTO" selected>AUTO (Hybrid Dual-Cutoff)</option>
+              <option value="MANUAL">MANUAL Override</option>
+            </select>
+          </div>
+          <div>
+            <label for="pumpSelect">Manual Pump State</label>
+            <select id="pumpSelect">
+              <option value="OFF">OFF</option>
+              <option value="ON">ON</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top: 14px;">
+          <button class="btn-primary" onclick="updateControls()">Apply Settings to ESP32 Controller</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ENGINEERING DECISION LOG -->
+    <div class="summary-box" id="decisionText">
+      <strong>Controller Decision Log:</strong> Waiting for live data from ESP32...
+    </div>
+
+    <footer>
+      Final Year Design Project (FYDP) &bull; Offline Embedded FAO-56 Penman-Monteith Validation (R&sup2; = 0.690, RMSE = 0.53 mm/d)
+    </footer>
+  </div>
+
+  <script>
+    const FIREBASE_URL = "https://smart-irrigation-fydp-default-rtdb.firebaseio.com";
+
+    // Crop Depletion Fraction (p) lookup for dynamic Trigger Line on Graph
+    const CROP_P = { Wheat: 0.55, Maize: 0.55, Tomato: 0.40, Chilli: 0.30 };
+    const MAX_POINTS = 35;
+
+    // Initialize Soil Moisture Depletion & Recharge Chart
+    const ctx = document.getElementById("moistureChart").getContext("2d");
+    const moistureChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Soil Moisture (%)",
+            data: [],
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.15)",
+            borderWidth: 3,
+            pointRadius: 4,
+            pointBackgroundColor: [],
+            fill: true,
+            tension: 0.25
+          },
+          {
+            label: "Field Capacity (33% - Pump OFF)",
+            data: [],
+            borderColor: "#22c55e",
+            borderDash: [6, 6],
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "Irrigation Trigger (Pump ON)",
+            data: [],
+            borderColor: "#f59e0b",
+            borderDash: [5, 5],
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "Wilting Point (13% - Critical)",
+            data: [],
+            borderColor: "#ef4444",
+            borderDash: [3, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        scales: {
+          y: {
+            min: 0,
+            max: 45,
+            grid: { color: "rgba(51, 65, 85, 0.5)" },
+            ticks: { color: "#94a3b8", callback: (v) => v + "%" },
+            title: { display: true, text: "Volumetric Soil Moisture (%)", color: "#94a3b8" }
+          },
+          x: {
+            grid: { color: "rgba(51, 65, 85, 0.3)" },
+            ticks: { color: "#94a3b8", maxRotation: 0 }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: "#e2e8f0", usePointStyle: true } },
+          tooltip: {
+            callbacks: {
+              afterLabel: function(context) {
+                if (context.datasetIndex === 0) {
+                  const color = context.dataset.pointBackgroundColor[context.dataIndex];
+                  return color === "#22c55e" ? "Status: PUMP ON (Irrigating)" : "Status: PUMP OFF (Standby)";
                 }
-            },
-            "Maize": {
-                totalDays: 150, p: 0.55,
-                stages: {
-                    "Initial":     { endDay: 30,  kc: 0.30, root: "0.3 m" },
-                    "Development": { endDay: 70,  kc: 0.75, root: "1.2 m" },
-                    "Mid-season":  { endDay: 120, kc: 1.20, root: "1.2 m" },
-                    "Late-season": { endDay: 150, kc: 0.60, root: "1.2 m" }
-                }
-            },
-            "Tomato": {
-                totalDays: 145, p: 0.40,
-                stages: {
-                    "Initial":     { endDay: 30,  kc: 0.60, root: "0.3 m" },
-                    "Development": { endDay: 70,  kc: 0.85, root: "1.0 m" },
-                    "Mid-season":  { endDay: 115, kc: 1.15, root: "1.0 m" },
-                    "Late-season": { endDay: 145, kc: 0.80, root: "1.0 m" }
-                }
-            },
-            "Chilli": {
-                totalDays: 125, p: 0.30,
-                stages: {
-                    "Initial":     { endDay: 30,  kc: 0.60, root: "0.3 m" },
-                    "Development": { endDay: 65,  kc: 0.80, root: "0.8 m" },
-                    "Mid-season":  { endDay: 105, kc: 1.05, root: "0.8 m" },
-                    "Late-season": { endDay: 125, kc: 0.90, root: "0.8 m" }
-                }
+              }
             }
-        };
+          }
+        }
+      }
+    });
 
-        // Line Chart Setup
-        const ctx = document.getElementById("sensorChart").getContext("2d");
-        const sensorChart = new Chart(ctx, {
-            type: "line",
-            data: {
-                labels: ["Start"],
-                datasets: [
-                    {
-                        label: "Avg Moisture (%)",
-                        borderColor: "#2563eb",
-                        backgroundColor: "rgba(37, 99, 235, 0.08)",
-                        data: [21.1],
-                        tension: 0.3,
-                        fill: true,
-                        borderWidth: 2,
-                        yAxisID: "y"
-                    },
-                    {
-                        label: "Trigger (%)",
-                        borderColor: "#d97706",
-                        borderDash: [4, 4],
-                        data: [22.0],
-                        pointRadius: 0,
-                        borderWidth: 1.5,
-                        yAxisID: "y"
-                    },
-                    {
-                        label: "Temp (°C)",
-                        borderColor: "#ea580c",
-                        data: [27.1],
-                        tension: 0.3,
-                        borderWidth: 2,
-                        yAxisID: "y1"
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: { type: "linear", position: "left", min: 0, max: 100 },
-                    y1: { type: "linear", position: "right", min: 0, max: 50, grid: { drawOnChartArea: false } }
-                },
-                plugins: {
-                    legend: { labels: { boxWidth: 10, font: { size: 11 } } }
-                }
-            }
+    function resetChart() {
+      moistureChart.data.labels = [];
+      moistureChart.data.datasets.forEach(ds => ds.data = []);
+      moistureChart.data.datasets[0].pointBackgroundColor = [];
+      moistureChart.update();
+    }
+
+    function pushChartPoint(moistureVal, pumpIsOn) {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const selectedCrop = document.getElementById("cropSelect").value || "Wheat";
+      const pVal = CROP_P[selectedCrop] ?? 0.55;
+      const triggerLimit = Number((33.0 - pVal * 20.0).toFixed(1));
+
+      if (moistureChart.data.labels.length >= MAX_POINTS) {
+        moistureChart.data.labels.shift();
+        moistureChart.data.datasets.forEach(ds => ds.data.shift());
+        moistureChart.data.datasets[0].pointBackgroundColor.shift();
+      }
+
+      moistureChart.data.labels.push(now);
+      moistureChart.data.datasets[0].data.push(moistureVal);
+      // Green dot when Pump is ON, Blue dot when Pump is OFF
+      moistureChart.data.datasets[0].pointBackgroundColor.push(pumpIsOn ? "#22c55e" : "#38bdf8");
+      moistureChart.data.datasets[1].data.push(33.0);
+      moistureChart.data.datasets[2].data.push(triggerLimit);
+      moistureChart.data.datasets[3].data.push(13.0);
+
+      moistureChart.update();
+    }
+
+    async function fetchTelemetry() {
+      try {
+        const [sensorRes, decisionRes] = await Promise.all([
+          fetch(`${FIREBASE_URL}/sensor.json`),
+          fetch(`${FIREBASE_URL}/decision.json`)
+        ]);
+
+        if (!sensorRes.ok) throw new Error("Network error");
+        const sensor = await sensorRes.json();
+        const decision = await decisionRes.json();
+
+        const badge = document.getElementById("connBadge");
+        badge.className = "badge badge-live";
+        badge.innerHTML = '<span class="dot"></span> Live Sync Active';
+
+        if (sensor) {
+          const m = Number(sensor.soil_moisture ?? 0);
+          const pumpIsOn = sensor.pump_status === 1;
+
+          document.getElementById("avgMoisture").textContent = `${m.toFixed(1)} %`;
+          document.getElementById("moistureBar").style.width = `${Math.min(100, Math.max(0, m))}%`;
+          document.getElementById("tempVal").innerHTML = `${Number(sensor.temperature ?? 0).toFixed(1)} &deg;C`;
+          document.getElementById("humVal").textContent = `${Number(sensor.humidity ?? 0).toFixed(1)} %`;
+
+          document.getElementById("s1Val").textContent = `${Number(sensor.s1 ?? 0).toFixed(1)} %`;
+          document.getElementById("s2Val").textContent = `${Number(sensor.s2 ?? 0).toFixed(1)} %`;
+          document.getElementById("s3Val").textContent = `${Number(sensor.s3 ?? 0).toFixed(1)} %`;
+
+          const pumpEl = document.getElementById("pumpState");
+          if (pumpIsOn) {
+            pumpEl.textContent = "ON (RUNNING)";
+            pumpEl.style.color = "var(--green)";
+          } else {
+            pumpEl.textContent = "OFF (STANDBY)";
+            pumpEl.style.color = "var(--text-muted)";
+          }
+
+          pushChartPoint(m, pumpIsOn);
+        }
+
+        if (decision) {
+          if (decision.recommendation) {
+            document.getElementById("decisionText").innerHTML = `<strong>Controller Decision Log:</strong> ${decision.recommendation}`;
+          }
+          if (decision.comparison) {
+            const c = decision.comparison;
+            document.getElementById("soilVol").textContent = `${c.soil_model_liters} Liters`;
+            document.getElementById("soilMin").textContent = `${c.soil_model_min} min`;
+            document.getElementById("pmVol").textContent = `${c.pm_model_liters} Liters`;
+            document.getElementById("pmMin").textContent = `${c.pm_model_min} min`;
+            document.getElementById("etVals").textContent = `${c.eto} / ${c.etc} mm/d`;
+            document.getElementById("cutoffStatus").textContent = c.cutoff_status || "Active";
+          }
+        }
+      } catch (err) {
+        const badge = document.getElementById("connBadge");
+        badge.className = "badge badge-offline";
+        badge.innerHTML = '<span class="dot"></span> Offline / Retrying...';
+      }
+    }
+
+    async function loadInitialControls() {
+      try {
+        const res = await fetch(`${FIREBASE_URL}/control.json`);
+        const ctrl = await res.json();
+        if (ctrl) {
+          if (ctrl.crop) document.getElementById("cropSelect").value = ctrl.crop;
+          if (ctrl.stage) document.getElementById("stageSelect").value = ctrl.stage;
+          if (ctrl.mode) document.getElementById("modeSelect").value = ctrl.mode;
+          if (ctrl.pump) document.getElementById("pumpSelect").value = ctrl.pump;
+        }
+      } catch (e) {}
+    }
+
+    async function updateControls() {
+      const payload = {
+        crop: document.getElementById("cropSelect").value,
+        stage: document.getElementById("stageSelect").value,
+        mode: document.getElementById("modeSelect").value,
+        pump: document.getElementById("pumpSelect").value
+      };
+      try {
+        await fetch(`${FIREBASE_URL}/control.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
         });
+        alert("Settings sent to ESP32 Controller!");
+      } catch (e) {
+        alert("Failed to update settings. Check internet connection.");
+      }
+    }
 
-        // Short beep when pump turns ON
-        let audioContext;
-        function enableSound() {
-            if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioContext.state === "suspended") audioContext.resume();
-        }
-        document.body.addEventListener("click", enableSound, { once: true });
-
-        function playPumpBeep() {
-            try {
-                if (!audioContext) enableSound();
-                const playTone = (freq, start, len) => {
-                    const osc = audioContext.createOscillator();
-                    const gain = audioContext.createGain();
-                    osc.frequency.value = freq;
-                    gain.gain.setValueAtTime(0, start);
-                    gain.gain.linearRampToValueAtTime(0.3, start + 0.04);
-                    gain.gain.exponentialRampToValueAtTime(0.001, start + len);
-                    osc.connect(gain);
-                    gain.connect(audioContext.destination);
-                    osc.start(start);
-                    osc.stop(start + len);
-                };
-                const now = audioContext.currentTime;
-                playTone(523.25, now, 0.3);
-                playTone(659.25, now + 0.15, 0.45);
-            } catch (err) {}
-        }
-
-        // Offline FAO-56 Penman-Monteith Equation
-        function computePenmanMonteith(tempC, rhPct) {
-            const t = tempC > 0 ? tempC : 25.0;
-            const rh = rhPct > 0 ? rhPct : 45.0;
-            const tmax = t + 5.5;
-            const tmin = t - 5.5;
-            const tmean = (tmax + tmin) / 2.0;
-
-            const P = 101.3 * Math.pow((293.0 - 0.0065 * ELEVATION) / 293.0, 5.26);
-            const gamma = 0.000665 * P;
-
-            const es = (0.6108 * Math.exp((17.27 * tmax) / (tmax + 237.3)) +
-                        0.6108 * Math.exp((17.27 * tmin) / (tmin + 237.3))) / 2.0;
-            const ea = es * (rh / 100.0);
-            const vpd = Math.max(es - ea, 0.01);
-
-            const delta = (4098.0 * (0.6108 * Math.exp((17.27 * tmean) / (tmean + 237.3)))) / Math.pow(tmean + 237.3, 2);
-
-            const now = new Date();
-            const yearStart = new Date(now.getFullYear(), 0, 0);
-            const J = Math.floor((now - yearStart) / (1000 * 60 * 60 * 24)) || 334;
-
-            const phi = (LATITUDE * Math.PI) / 180.0;
-            const dr = 1.0 + 0.033 * Math.cos((2.0 * Math.PI / 365.0) * J);
-            const decl = 0.409 * Math.sin(((2.0 * Math.PI / 365.0) * J) - 1.39);
-            const ws = Math.acos(-Math.tan(phi) * Math.tan(decl));
-            const Ra = (24.0 * 60.0 / Math.PI) * 0.0820 * dr * (
-                ws * Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.sin(ws)
-            );
-
-            const Rs = KRS * Math.sqrt(Math.max(tmax - tmin, 1.0)) * Ra;
-            const Rso = (0.75 + 2e-5 * ELEVATION) * Ra;
-            const Rns = (1.0 - 0.23) * Rs;
-            const Rnl = 4.903e-9 * ((Math.pow(tmax + 273.16, 4) + Math.pow(tmin + 273.16, 4)) / 2.0) *
-                        (0.34 - 0.14 * Math.sqrt(Math.max(ea, 0.01))) *
-                        (1.35 * Math.min(Rs / Rso, 1.0) - 0.35);
-            const Rn = Rns - Rnl;
-
-            const num = 0.408 * delta * Rn + gamma * (900.0 / (tmean + 273.0)) * WIND_U2 * vpd;
-            const den = delta + gamma * (1.0 + 0.34 * WIND_U2);
-            const eto = Math.round(Math.max(num / den, 0.5) * 100) / 100;
-            return { eto, vpd, ea };
-        }
-
-        // Calculate Days After Sowing (DAS)
-        function calculateStageFromDate(cropName, dateString) {
-            const crop = CROPS[cropName] || CROPS["Wheat"];
-            const start = new Date(dateString + "T00:00:00");
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-            let days = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1;
-            if (isNaN(days) || days < 1) days = 1;
-
-            let stage = "Late-season";
-            if (days <= crop.stages["Initial"].endDay) stage = "Initial";
-            else if (days <= crop.stages["Development"].endDay) stage = "Development";
-            else if (days <= crop.stages["Mid-season"].endDay) stage = "Mid-season";
-
-            return { days, stage };
-        }
-
-        function updateCropDisplay() {
-            activeCrop = document.getElementById("cropDropdown").value;
-            sowDate = document.getElementById("sowDatePicker").value || "2026-10-01";
-            const crop = CROPS[activeCrop];
-            const info = calculateStageFromDate(activeCrop, sowDate);
-            cropDays = info.days;
-
-            if (stageMode === "AUTO") {
-                activeStage = info.stage;
-                document.getElementById("stageDropdown").value = activeStage;
-            } else {
-                activeStage = document.getElementById("stageDropdown").value;
-            }
-
-            const tag = document.getElementById("stageSourceTag");
-            const resetBtn = document.getElementById("resetDateBtn");
-            if (stageMode === "AUTO") {
-                tag.textContent = "Auto by Date";
-                tag.className = "text-xs font-semibold bg-green-50 text-green-700 px-2 py-0.5 rounded";
-                resetBtn.classList.add("hidden");
-            } else {
-                tag.textContent = "Manual Stage";
-                tag.className = "text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded";
-                resetBtn.classList.remove("hidden");
-            }
-
-            const st = crop.stages[activeStage];
-            document.getElementById("kcText").textContent = st.kc.toFixed(2);
-            document.getElementById("rootText").textContent = st.root;
-            document.getElementById("dasText").textContent = `Day ${cropDays}/${crop.totalDays}`;
-
-            const trigger = (FC - (crop.p * TAW)).toFixed(1);
-            document.getElementById("triggerValue").textContent = trigger;
-
-            const t = parseFloat(document.getElementById("tempValue").textContent) || 27.1;
-            const h = parseFloat(document.getElementById("humidityValue").textContent) || 40.0;
-            updateCalculations(t, h);
-        }
-
-        function updateCalculations(temp, humidity) {
-            const crop = CROPS[activeCrop];
-            const kc = crop.stages[activeStage].kc;
-            const res = computePenmanMonteith(temp, humidity);
-            const etc = Math.round(kc * res.eto * 100) / 100;
-            const dgDrip = Math.round((etc / DRIP_EFF) * 100) / 100;
-            const dripLiters = Math.round(dgDrip * PLOT_AREA * 10) / 10;
-            const runtimeMin = Math.round((dripLiters / PUMP_FLOW) * 10) / 10;
-
-            const floodLiters = Math.round(((etc / FLOOD_EFF) * PLOT_AREA) * 10) / 10;
-            const savedLiters = Math.max(Math.round((floodLiters - dripLiters) * 10) / 10, 0);
-
-            document.getElementById("etoValue").textContent = res.eto.toFixed(2);
-            document.getElementById("etcValue").textContent = etc.toFixed(2);
-            document.getElementById("volumeValue").textContent = dripLiters.toFixed(1);
-            document.getElementById("runtimeValue").textContent = runtimeMin.toFixed(1);
-            document.getElementById("vpdValue").textContent = res.vpd.toFixed(2) + " kPa";
-            document.getElementById("eaValue").textContent = res.ea.toFixed(2) + " kPa";
-
-            document.getElementById("dripWaterText").textContent = dripLiters.toFixed(1) + " L";
-            document.getElementById("floodWaterText").textContent = floodLiters.toFixed(1) + " L";
-            document.getElementById("savedWaterText").textContent = `${savedLiters.toFixed(1)} L (61.1%)`;
-
-            return { eto: res.eto, etc, dripLiters, runtimeMin };
-        }
-
-        function updateProbeBox(index, val) {
-            const textEl = document.getElementById(`s${index}Value`);
-            const barEl = document.getElementById(`bar${index}`);
-            const dotEl = document.getElementById(`dot${index}`);
-
-            if (val === undefined || val === null || isNaN(val)) {
-                textEl.textContent = "--%";
-                barEl.style.width = "0%";
-                dotEl.className = "w-2 h-2 rounded-full bg-gray-300";
-                return;
-            }
-
-            const num = Number(val);
-            textEl.textContent = num.toFixed(1) + "%";
-            barEl.style.width = Math.min(Math.max(num, 0), 100) + "%";
-
-            if (num <= 1.0 || num >= 99.0) {
-                dotEl.className = "w-2 h-2 rounded-full bg-red-500";
-                barEl.className = "bg-red-500 h-1.5 rounded-full";
-            } else {
-                dotEl.className = "w-2 h-2 rounded-full bg-green-500";
-                barEl.className = "bg-blue-500 h-1.5 rounded-full";
-            }
-        }
-
-        function onCropOrDateUpdated() {
-            stageMode = "AUTO";
-            updateCropDisplay();
-            saveControlSettings();
-        }
-
-        function onManualStageSelected() {
-            stageMode = "MANUAL";
-            updateCropDisplay();
-            saveControlSettings();
-        }
-
-        function changeControlMode() {
-            controlMode = document.getElementById("modeDropdown").value;
-            updateControlButtons();
-            saveControlSettings();
-        }
-
-        function switchManualPump() {
-            manualPumpState = (manualPumpState === "OFF") ? "ON" : "OFF";
-            updateControlButtons();
-            saveControlSettings();
-        }
-
-        function updateControlButtons() {
-            const row = document.getElementById("manualSwitchRow");
-            const btn = document.getElementById("manualPumpBtn");
-            document.getElementById("modeBadge").textContent = controlMode;
-
-            if (controlMode === "AUTO") {
-                row.classList.add("opacity-50", "pointer-events-none");
-                btn.textContent = "Auto Mode Active";
-                btn.className = "bg-gray-400 text-white text-xs font-semibold px-4 py-2 rounded-lg";
-            } else {
-                row.classList.remove("opacity-50", "pointer-events-none");
-                if (manualPumpState === "ON") {
-                    btn.textContent = "Turn Pump OFF";
-                    btn.className = "bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2 rounded-lg";
-                } else {
-                    btn.textContent = "Turn Pump ON";
-                    btn.className = "bg-green-700 hover:bg-green-800 text-white text-xs font-semibold px-4 py-2 rounded-lg";
-                }
-            }
-        }
-
-        function saveControlSettings() {
-            fetch(DB_URL + "/control.json", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    mode: controlMode,
-                    pump: manualPumpState,
-                    crop: activeCrop,
-                    stage: activeStage,
-                    sowing_date: sowDate,
-                    stage_source: stageMode,
-                    das: cropDays
-                })
-            });
-        }
-
-        async function loadSensorData() {
-            try {
-                const res = await fetch(DB_URL + "/sensor.json?t=" + Date.now());
-                if (!res.ok) throw new Error("Connection failed");
-                const data = await res.json();
-                if (!data) return;
-
-                const moisture = Number(data.soil_moisture ?? 21.1);
-                const temp = Number(data.temperature ?? 27.1);
-                const humidity = Number(data.humidity ?? 40.0);
-                const pumpOn = (data.pump_status === 1 || data.pump_status === true || String(data.pump_status).toUpperCase() === "ON");
-
-                if (pumpOn && !previousPumpOn) playPumpBeep();
-                previousPumpOn = pumpOn;
-
-                document.getElementById("moistureValue").textContent = moisture.toFixed(1);
-                document.getElementById("moistureBar").style.width = Math.min(Math.max(moisture, 0), 100) + "%";
-                document.getElementById("tempValue").textContent = temp.toFixed(1);
-                document.getElementById("humidityValue").textContent = humidity.toFixed(1);
-
-                const depletion = Math.min(Math.max(((FC - moisture) / TAW) * 100.0, 0), 100);
-                document.getElementById("depletionValue").textContent = depletion.toFixed(1) + "%";
-
-                const trigger = parseFloat(document.getElementById("triggerValue").textContent) || 22.0;
-                const statusTag = document.getElementById("soilStatusTag");
-                if (moisture <= PWP) {
-                    statusTag.textContent = "Critical: Wilting Point";
-                    statusTag.className = "text-xs font-semibold px-2.5 py-1 rounded bg-red-100 text-red-800";
-                } else if (moisture <= trigger) {
-                    statusTag.textContent = "Needs Water";
-                    statusTag.className = "text-xs font-semibold px-2.5 py-1 rounded bg-amber-100 text-amber-800";
-                } else {
-                    statusTag.textContent = "Moisture Optimal";
-                    statusTag.className = "text-xs font-semibold px-2.5 py-1 rounded bg-green-100 text-green-800";
-                }
-
-                updateProbeBox(1, data.s1);
-                updateProbeBox(2, data.s2);
-                updateProbeBox(3, data.s3);
-
-                const activeProbes = [data.s1, data.s2, data.s3].filter(v => v !== undefined && Number(v) > 1.0 && Number(v) < 99.0).length;
-                const badge = document.getElementById("sensorBadge");
-                if (activeProbes === 3) {
-                    badge.textContent = "3/3 Sensors Active";
-                    badge.className = "text-xs font-semibold bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded";
-                } else if (activeProbes > 0) {
-                    badge.textContent = `${activeProbes}/3 Sensors Active`;
-                    badge.className = "text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded";
-                }
-
-                const calc = updateCalculations(temp, humidity);
-
-                const box = document.getElementById("pumpBox");
-                const txt = document.getElementById("pumpText");
-                const icn = document.getElementById("pumpIcon");
-
-                if (pumpOn) {
-                    box.className = "p-3.5 rounded-lg border border-green-600 bg-green-700 text-white flex justify-between items-center";
-                    txt.className = "text-sm font-bold text-white";
-                    txt.textContent = "Pump is ON (Irrigating)";
-                    icn.className = "fa-solid fa-faucet-drip text-lg text-green-200";
-                } else {
-                    box.className = "p-3.5 rounded-lg border border-gray-200 bg-gray-50 flex justify-between items-center";
-                    txt.className = "text-sm font-bold text-gray-800";
-                    txt.textContent = "Pump is OFF";
-                    icn.className = "fa-solid fa-power-off text-lg text-gray-400";
-                }
-
-                document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-green-500";
-                document.getElementById("statusText").textContent = "Online";
-
-                const timeNow = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-                if (sensorChart.data.labels.length > 10) {
-                    sensorChart.data.labels.shift();
-                    sensorChart.data.datasets[0].data.shift();
-                    sensorChart.data.datasets[1].data.shift();
-                    sensorChart.data.datasets[2].data.shift();
-                }
-                sensorChart.data.labels.push(timeNow);
-                sensorChart.data.datasets[0].data.push(moisture);
-                sensorChart.data.datasets[1].data.push(trigger);
-                sensorChart.data.datasets[2].data.push(temp);
-                sensorChart.update();
-
-                logRows.push({
-                    timestamp: new Date().toISOString(),
-                    crop: activeCrop,
-                    stage: activeStage,
-                    avg_moisture_pct: moisture.toFixed(1),
-                    s1_pct: data.s1 ?? "",
-                    s2_pct: data.s2 ?? "",
-                    s3_pct: data.s3 ?? "",
-                    temp_c: temp.toFixed(1),
-                    humidity_pct: humidity.toFixed(1),
-                    eto_mmd: calc.eto.toFixed(2),
-                    etc_mmd: calc.etc.toFixed(2),
-                    water_liters: calc.dripLiters.toFixed(1),
-                    runtime_min: calc.runtimeMin.toFixed(1),
-                    pump: pumpOn ? "ON" : "OFF"
-                });
-                document.getElementById("rowCount").textContent = logRows.length;
-                document.getElementById("lastSyncLabel").textContent = "Last updated: " + timeNow;
-
-            } catch (err) {
-                document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-red-500";
-                document.getElementById("statusText").textContent = "Offline";
-            }
-        }
-
-        async function loadControllerOutput() {
-            try {
-                const res = await fetch(DB_URL + "/decision.json?t=" + Date.now());
-                const data = await res.json();
-                if (data && data.recommendation) {
-                    const cleanMsg = String(data.recommendation)
-                        .replace(/\s*\|\s*/g, ", ")
-                        .replace(/\s*->\s*/g, ", ")
-                        .replace(/[—–~]/g, "");
-                    document.getElementById("controllerNote").textContent = cleanMsg;
-                    document.getElementById("etcBadge").textContent = data.etc_text || data.computed_ai_at || "-";
-                }
-            } catch (err) {}
-        }
-
-        async function loadControlSettings() {
-            try {
-                const res = await fetch(DB_URL + "/control.json?t=" + Date.now());
-                const data = await res.json();
-                const activeEl = document.activeElement ? document.activeElement.id : "";
-                if (data && !["modeDropdown", "cropDropdown", "stageDropdown", "sowDatePicker"].includes(activeEl)) {
-                    controlMode = data.mode || "AUTO";
-                    manualPumpState = data.pump || "OFF";
-                    activeCrop = data.crop || "Wheat";
-                    sowDate = data.sowing_date || sowDate;
-                    stageMode = data.stage_source || "AUTO";
-                    activeStage = data.stage || "Mid-season";
-
-                    document.getElementById("modeDropdown").value = controlMode;
-                    document.getElementById("cropDropdown").value = activeCrop;
-                    document.getElementById("sowDatePicker").value = sowDate;
-                    if (stageMode === "MANUAL") {
-                        document.getElementById("stageDropdown").value = activeStage;
-                    }
-                    updateCropDisplay();
-                    updateControlButtons();
-                }
-            } catch (err) {}
-        }
-
-        function showEquations() {
-            document.getElementById("equationsPopup").classList.remove("hidden");
-        }
-
-        function hideEquations() {
-            document.getElementById("equationsPopup").classList.add("hidden");
-        }
-
-        function exportDataCSV() {
-            if (logRows.length === 0) {
-                alert("No sensor readings logged yet. Run the simulation first.");
-                return;
-            }
-            const header = Object.keys(logRows[0]).join(",");
-            const body = logRows.map(row => Object.values(row).join(",")).join("\n");
-            const blob = new Blob([header + "\n" + body], { type: "text/csv;charset=utf-8;" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = `peshawar_irrigation_log_${new Date().toISOString().slice(0, 10)}.csv`;
-            link.click();
-        }
-
-        function refreshDashboard() {
-            loadSensorData();
-            loadControllerOutput();
-            loadControlSettings();
-        }
-
-        updateCropDisplay();
-        updateControlButtons();
-        refreshDashboard();
-        setInterval(refreshDashboard, 3500);
-    </script>
+    loadInitialControls();
+    fetchTelemetry();
+    setInterval(fetchTelemetry, 2500);
+  </script>
 </body>
 </html>
