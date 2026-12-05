@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Drip Irrigation System - UET Peshawar</title>
+    <title>Smart Irrigation System - UET Peshawar</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -32,7 +32,7 @@
                         Department of Agricultural Engineering, UET Peshawar
                     </p>
                     <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
-                        Smart Drip Irrigation Monitoring &amp; Control System
+                        Smart Irrigation Monitoring &amp; Control System
                     </h1>
                     <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
                         <span class="inline-flex items-center gap-1.5 font-medium">
@@ -146,7 +146,7 @@
                             <p class="text-xs text-slate-500">Comparing Soil Sensor Deficit vs. FAO-56 Penman-Monteith Equation</p>
                         </div>
                         <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded border border-slate-200">
-                            Plot: 10 m² | Drip Eff: 90%
+                            Plot: 10 m² | Efficiency: 90%
                         </span>
                     </div>
 
@@ -385,7 +385,7 @@
                     <p class="mt-1">Calculated on ESP32 using DHT22 temperature &amp; humidity with Peshawar Latitude = 34.01°N, Elevation = 359 m, kRs = 0.16, and Wind Speed u2 = 2.0 m/s.</p>
                 </div>
                 <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
-                    <p class="font-bold text-slate-900">2. Soil Moisture Deficit Method (50 mm Drip Wetting Zone)</p>
+                    <p class="font-bold text-slate-900">2. Soil Moisture Deficit Method (50 mm Active Wetting Zone)</p>
                     <p class="mt-1">Net Water Depth dn = [(33.0 - Current Moisture) / 100] &times; 50 mm. Water Volume V = (dn / 0.90) &times; 10 m².</p>
                 </div>
                 <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
@@ -638,7 +638,7 @@
             return { eto, vpd };
         }
 
-        // Soil Moisture Deficit Method (50 mm active drip zone)
+        // Soil Moisture Deficit Method (50 mm active wetting zone)
         function computeSoilDeficit(currentMoisture) {
             const deficitPct = Math.max(0.0, FC - currentMoisture);
             const netDepthMm = (deficitPct / 100.0) * DRIP_WETTING_M * 1000.0;
